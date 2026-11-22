@@ -1,0 +1,277 @@
+const products = [
+  { id: "se-101", code: "SE-101", name: "وحدة إضاءة معلّقة مودرن", category: "إضاءة داخلية", price: 1250, kind: "pendant", tone: "sand", badge: "اختيار مميز", photo: "15857173" },
+  { id: "se-102", code: "SE-102", name: "أباجورة مكتب مرنة", category: "إضاءة داخلية", price: 680, kind: "desk", tone: "lavender", badge: "عملي", photo: "11577992" },
+  { id: "se-103", code: "SE-103", name: "كشاف LED خارجي", category: "أدوات كهربائية", price: 490, kind: "flood", tone: "blue", badge: "للأماكن الخارجية", photo: "34140996" },
+  { id: "se-104", code: "SE-104", name: "مفتاح تحكم ذكي", category: "سمارت هوم", price: 890, kind: "switch", tone: "mint", badge: "سمارت هوم", photo: "17828637" },
+  { id: "se-105", code: "SE-105", name: "لمبة LED موفرة للطاقة", category: "إضاءة داخلية", price: 135, kind: "bulb", tone: "yellow", badge: "موفرة", photo: "29744511" },
+  { id: "se-106", code: "SE-106", name: "وحدة إضاءة حائط", category: "ديكور وإضاءة", price: 760, kind: "wall", tone: "rose", badge: "تصميم أنيق", photo: "8259234" },
+  { id: "se-107", code: "SE-107", name: "مشترك كهرباء متعدد", category: "أدوات كهربائية", price: 320, kind: "strip", tone: "gray", badge: "للاستخدام اليومي", photo: "27862195" },
+  { id: "se-108", code: "SE-108", name: "سبوت لايت سقفي", category: "إضاءة داخلية", price: 210, kind: "spot", tone: "olive", badge: "إضاءة هادئة", photo: "15029042" }
+];
+
+const illustrations = {
+  pendant: `<svg viewBox="0 0 260 190" aria-hidden="true"><path d="M130 0v50" class="wire"/><path d="M72 54h116l-24 48H96z" class="metal"/><path d="M94 101h72l-14 17h-44z" class="rim"/><path d="M102 119h56l-12 33h-32z" class="light"/><ellipse cx="130" cy="156" rx="58" ry="11" class="glow"/></svg>`,
+  desk: `<svg viewBox="0 0 260 190" aria-hidden="true"><path d="M132 24v22" class="wire"/><path d="M132 45 98 91" class="metal-stroke"/><path d="M92 90c-21 11-30 22-28 35 18 11 42 13 65 4l5-17c-11-13-23-20-42-22z" class="metal"/><path d="M132 95v49" class="metal-stroke"/><path d="m132 143-28 22m28-22 28 22" class="metal-stroke"/><path d="M97 166h70" class="base"/><ellipse cx="105" cy="117" rx="31" ry="20" class="glow"/></svg>`,
+  flood: `<svg viewBox="0 0 260 190" aria-hidden="true"><path d="M130 25v33" class="wire"/><path d="M77 58h106l-12 67H89z" class="metal"/><path d="M92 70h76v40H92z" class="glass"/><path d="M100 78h60v24h-60z" class="light"/><path d="M130 125v19m-25 2h50" class="metal-stroke"/><path d="m93 64-15-8m89 8 15-8" class="metal-stroke"/></svg>`,
+  switch: `<svg viewBox="0 0 260 190" aria-hidden="true"><rect x="88" y="25" width="84" height="132" rx="20" class="metal"/><rect x="99" y="37" width="62" height="108" rx="14" class="glass"/><circle cx="130" cy="87" r="25" class="light"/><path d="M118 87h24m-12-12v24" class="metal-stroke"/><circle cx="130" cy="128" r="3" class="led"/></svg>`,
+  bulb: `<svg viewBox="0 0 260 190" aria-hidden="true"><path d="M130 24c-33 0-55 23-55 53 0 22 13 37 27 49 7 6 10 13 10 20h36c0-8 4-15 11-21 14-12 26-27 26-48 0-30-22-53-55-53z" class="glass-bulb"/><path d="M112 146h36m-33 9h30m-25 9h20" class="metal-stroke"/><path d="M115 126h30" class="metal-stroke"/><path d="M130 4v12m-78 17 11 9m145-9-11 9" class="ray"/></svg>`,
+  wall: `<svg viewBox="0 0 260 190" aria-hidden="true"><path d="M83 31v121" class="wire"/><path d="M83 84h35" class="metal-stroke"/><path d="M116 58c29-5 53 5 61 27-13 23-32 34-61 27z" class="metal"/><path d="M116 64c24-4 42 5 49 21-10 16-27 24-49 21z" class="light"/><path d="M116 84h-20" class="metal-stroke"/><circle cx="83" cy="31" r="6" class="base"/></svg>`,
+  strip: `<svg viewBox="0 0 260 190" aria-hidden="true"><path d="M55 108c-8 20 12 42 38 44l85 5c19 1 31-10 31-25v-28c0-17-13-27-30-28l-87-5c-19-1-31 12-37 37z" class="metal"/><path d="M72 109c-2 10 5 18 15 18s18-6 19-16-5-18-16-18-17 6-18 16zm47 3c-1 10 6 18 16 18s18-6 18-16-6-18-16-18-17 6-18 16zm48 3c-1 10 6 18 16 18s17-6 17-16-6-18-16-18-17 6-17 16z" class="glass"/><path d="M209 116c16-4 23-14 34-28m-35 41c19 3 28 9 39 20" class="wire"/></svg>`,
+  spot: `<svg viewBox="0 0 260 190" aria-hidden="true"><path d="M75 63c0-19 25-34 55-34s55 15 55 34l-12 56H87z" class="metal"/><ellipse cx="130" cy="64" rx="55" ry="26" class="rim"/><ellipse cx="130" cy="68" rx="37" ry="15" class="light"/><path d="M97 123h66m-55 10h44" class="metal-stroke"/><path d="M105 145h50" class="wire"/></svg>`
+};
+
+const productGrid = document.querySelector("#productGrid");
+const emptyState = document.querySelector("#emptyState");
+const searchInput = document.querySelector("#searchInput");
+const cart = new Map();
+let activeFilter = "الكل";
+let drawerStage = 1;
+let orderConfirmed = false;
+const photoUrl = (id, width = 900) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${width}`;
+function productPhoto(product, width = 900) {
+  const imageId = /^\d+$/.test(String(product.photo)) ? product.photo : "29744511";
+  const kind = Object.hasOwn(illustrations, product.kind) ? product.kind : "bulb";
+  return `<img src="${photoUrl(imageId, width)}" alt="صورة توضيحية لمنتج ${escapeHtml(product.name)}" loading="lazy" referrerpolicy="no-referrer" data-product-photo data-fallback-kind="${kind}">`;
+}
+document.addEventListener("error", (event) => {
+  const image = event.target.closest?.("img[data-product-photo]");
+  if (!image || image.dataset.fallback) return;
+  image.dataset.fallback = "true";
+  image.replaceWith(document.createRange().createContextualFragment(illustrations[image.dataset.fallbackKind]));
+}, true);
+function renderShowcase() {
+  const host = document.querySelector("#productShowcase");
+  const cards = [...products, ...products].map((product, index) => {
+    const duplicate = index >= products.length;
+    return `<button class="showcase-card" type="button" data-showcase-add="${escapeHtml(product.id)}" aria-label="أضف ${escapeHtml(product.name)} للسلة" aria-hidden="${duplicate}" tabindex="${duplicate ? -1 : 0}"><span class="showcase-image">${productPhoto(product, 360)}</span><span class="showcase-copy"><b>${escapeHtml(product.name)}</b><small>${Number(product.price).toLocaleString("en-US")} ج.م <i>＋</i></small></span></button>`;
+  }).join("");
+  host.innerHTML = `<div class="showcase-heading"><div><small>اختيارات سمارت إلكتريك</small><b>لفّة سريعة على المنتجات</b></div><button type="button" id="toggleShowcase" aria-pressed="false">إيقاف الحركة</button></div><div class="showcase-viewport"><div class="showcase-track">${cards}</div></div>`;
+  document.querySelector("#toggleShowcase").addEventListener("click", (event) => {
+    const paused = host.classList.toggle("showcase-paused");
+    event.currentTarget.setAttribute("aria-pressed", String(paused));
+    event.currentTarget.textContent = paused ? "تشغيل الحركة" : "إيقاف الحركة";
+  });
+  host.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-showcase-add]");
+    if (button) addToCart(button.dataset.showcaseAdd);
+  });
+}
+
+function renderProducts() {
+  const term = searchInput.value.trim().toLocaleLowerCase("ar");
+  const shown = products.filter((product) => {
+    const matchesFilter = activeFilter === "الكل" || product.category === activeFilter;
+    const matchesSearch = !term || `${product.name} ${product.category} ${product.code}`.toLocaleLowerCase("ar").includes(term);
+    return matchesFilter && matchesSearch;
+  });
+  productGrid.innerHTML = shown.map((product, index) => `
+    <article class="product-card" style="--card-delay:${index * 45}ms">
+      <div class="product-picture tone-${product.tone}">
+        <span class="product-badge">${escapeHtml(product.badge)}</span>
+        <span class="sku">${escapeHtml(product.code)}</span>
+        <div class="product-illustration product-photo">${productPhoto(product)}</div>
+      </div>
+      <div class="product-info">
+        <div class="product-category">${escapeHtml(product.category)}</div>
+        <h3>${escapeHtml(product.name)}</h3>
+        <div class="product-bottom"><span class="price">${Number(product.price).toLocaleString("en-US")} <small>ج.م</small></span><button class="add-button" data-add="${escapeHtml(product.id)}" aria-label="أضف ${escapeHtml(product.name)} للسلة"><span>+</span></button></div>
+      </div>
+    </article>`).join("");
+  emptyState.hidden = shown.length > 0;
+}
+
+function setFilter(filter) {
+  activeFilter = filter;
+  document.querySelectorAll(".filter-pill").forEach((button) => button.classList.toggle("active", button.dataset.filter === filter));
+  renderProducts();
+}
+
+function addToCart(id) {
+  if (!products.some((item) => item.id === id)) return;
+  if (cart.size === 0) orderConfirmed = false;
+  if (drawerStage !== 1) setDrawerStage(1);
+  const existing = cart.get(id) || 0;
+  cart.set(id, existing + 1);
+  updateCart();
+  const product = products.find((item) => item.id === id);
+  showToast(`اتضاف «${product.name}» للسلة`);
+}
+
+function updateCart() {
+  const count = [...cart.values()].reduce((sum, qty) => sum + qty, 0);
+  const total = [...cart.entries()].reduce((sum, [id, qty]) => sum + products.find((item) => item.id === id).price * qty, 0);
+  document.querySelector("#cartCount").textContent = count;
+  const drawerCount = document.querySelector("#drawerCount");
+  if (drawerCount) drawerCount.textContent = `(${count})`;
+  document.querySelector("#subtotalValue").textContent = `${total.toLocaleString("en-US")} ج.م`;
+  document.querySelector("#cartEmpty").hidden = count > 0;
+  document.querySelector("#drawerFoot").hidden = count === 0;
+  document.querySelector("#cartItems").innerHTML = [...cart.entries()].map(([id, qty]) => {
+    const product = products.find((item) => item.id === id);
+    return `<div class="cart-item"><div class="cart-thumb tone-${escapeHtml(product.tone)}">${productPhoto(product, 220)}</div><div class="cart-item-info"><span>${escapeHtml(product.category)}</span><b>${escapeHtml(product.name)}</b><small>${Number(product.price).toLocaleString("en-US")} ج.م</small><div class="quantity-control"><button data-qty="${escapeHtml(id)}" data-change="-1" aria-label="قلل الكمية">−</button><span>${qty}</span><button data-qty="${escapeHtml(id)}" data-change="1" aria-label="زود الكمية">+</button></div></div><button class="remove-item" data-remove="${escapeHtml(id)}" aria-label="احذف المنتج">×</button></div>`;
+  }).join("");
+}
+
+function showDrawer() {
+  document.querySelector("#cartDrawer").classList.add("open");
+  document.querySelector("#drawerBackdrop").classList.add("open");
+  document.querySelector("#cartDrawer").setAttribute("aria-hidden", "false");
+  document.body.classList.add("drawer-open");
+}
+
+function hideDrawer() {
+  document.querySelector("#cartDrawer").classList.remove("open");
+  document.querySelector("#drawerBackdrop").classList.remove("open");
+  document.querySelector("#cartDrawer").setAttribute("aria-hidden", "true");
+  document.body.classList.remove("drawer-open");
+}
+
+let toastTimer;
+function showToast(message) {
+  const toast = document.querySelector("#toast");
+  toast.textContent = message;
+  toast.classList.add("visible");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("visible"), 2400);
+}
+
+document.querySelector("#filterPills").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-filter]");
+  if (button) setFilter(button.dataset.filter);
+});
+document.querySelector("#categoryGrid").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-category]");
+  if (!button) return;
+  setFilter(button.dataset.category);
+  document.querySelector("#products").scrollIntoView({ behavior: "smooth" });
+});
+productGrid.addEventListener("click", (event) => {
+  const addButton = event.target.closest("[data-add]");
+  if (addButton) addToCart(addButton.dataset.add);
+});
+document.querySelector("#cartItems").addEventListener("click", (event) => {
+  const removeButton = event.target.closest("[data-remove]");
+  if (removeButton) cart.delete(removeButton.dataset.remove);
+  const qtyButton = event.target.closest("[data-qty]");
+  if (qtyButton) {
+    const id = qtyButton.dataset.qty;
+    const next = (cart.get(id) || 0) + Number(qtyButton.dataset.change);
+    if (next <= 0) cart.delete(id); else cart.set(id, next);
+  }
+  updateCart();
+});
+searchInput.addEventListener("input", renderProducts);
+document.querySelector("#cartTrigger").addEventListener("click", showDrawer);
+document.querySelector("#closeDrawer").addEventListener("click", hideDrawer);
+document.querySelector("#drawerBackdrop").addEventListener("click", hideDrawer);
+document.querySelector("#continueShopping").addEventListener("click", hideDrawer);
+function setProgress(step) {
+  document.querySelectorAll(".progress-step").forEach((item) => {
+    const number = Number(item.dataset.progress);
+    item.classList.toggle("active", number <= step);
+    item.classList.toggle("current", number === step);
+  });
+}
+
+function setDrawerStage(stage) {
+  drawerStage = stage;
+  const cartItems = document.querySelector("#cartItems");
+  const cartEmpty = document.querySelector("#cartEmpty");
+  const drawerFoot = document.querySelector("#drawerFoot");
+  const checkoutPanel = document.querySelector("#checkoutPanel");
+  const reviewPanel = document.querySelector("#reviewPanel");
+  const receiptPanel = document.querySelector("#receiptPanel");
+  cartItems.hidden = stage !== 1;
+  cartEmpty.hidden = stage !== 1 || cart.size > 0;
+  drawerFoot.hidden = stage !== 1 || cart.size === 0;
+  checkoutPanel.hidden = stage !== 2;
+  reviewPanel.hidden = stage !== 3;
+  receiptPanel.hidden = stage !== 4;
+  document.querySelector("#checkoutProgress").hidden = stage === 4;
+  document.querySelector(".drawer-head h2").innerHTML = stage === 2 ? "بيانات الاستلام" : stage === 3 ? "راجع طلبك" : stage === 4 ? "تم تأكيد الطلب" : `سلة التسوق <span id="drawerCount">(${[...cart.values()].reduce((sum, qty) => sum + qty, 0)})</span>`;
+  if (stage < 4) setProgress(stage);
+}
+
+document.querySelector("#checkoutPreview").addEventListener("click", () => setDrawerStage(2));
+document.querySelector("#backToCart").addEventListener("click", () => setDrawerStage(1));
+document.querySelector("#customerForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const nameField = form.elements.customerName;
+  const phoneField = form.elements.customerPhone;
+  const addressField = form.elements.customerAddress;
+  nameField.value = nameField.value.trim();
+  addressField.value = addressField.value.trim();
+  phoneField.value = normalizeEgyptianPhone(phoneField.value);
+  nameField.setCustomValidity(nameField.value ? "" : "اكتب اسمك من فضلك.");
+  addressField.setCustomValidity(addressField.value.length >= 8 ? "" : "اكتب عنوانًا واضحًا من 8 أحرف على الأقل.");
+  phoneField.setCustomValidity(/^01[0125]\d{8}$/.test(phoneField.value) ? "" : "اكتب رقم موبايل مصري صحيح من 11 رقمًا، مثل 01012345678.");
+  if (!form.reportValidity()) return;
+  const data = new FormData(form);
+  const order = [...cart.entries()].map(([id, qty]) => ({ product: products.find((item) => item.id === id), qty }));
+  const total = order.reduce((sum, item) => sum + item.product.price * item.qty, 0);
+  const name = String(data.get("customerName")).trim();
+  const phone = String(data.get("customerPhone")).trim();
+  if (order.length === 0) { setDrawerStage(1); showToast("السلة فاضية؛ أضف منتجًا الأول"); return; }
+  const address = String(data.get("customerAddress")).trim();
+  document.querySelector("#reviewPanel").innerHTML = `
+    <div class="review-intro"><span class="step-kicker">الخطوة ٢ من ٣</span><h3>راجع التفاصيل قبل التأكيد</h3></div>
+    <div class="review-customer"><b>${escapeHtml(name)}</b><span>${escapeHtml(phone)}</span><small>${escapeHtml(address)}</small></div>
+    <div class="review-lines">${order.map(({ product, qty }) => `<div class="review-line"><span><b>${escapeHtml(product.code)}</b> · ${escapeHtml(product.name)} <small>× ${qty}</small></span><strong>${(product.price * qty).toLocaleString("en-US")} ج.م</strong></div>`).join("")}</div>
+    <div class="review-total"><span>المبلغ المطلوب من المندوب</span><b>${total.toLocaleString("en-US")} ج.م</b></div>
+    <div class="cash-note"><span>✓</span><div><b>الدفع كاش عند الاستلام</b><small>المبلغ الموضح هو إجمالي المنتجات التجريبي.</small></div></div>
+    <div class="form-actions"><button type="button" class="back-button" id="editCustomer">تعديل بياناتي</button><button type="button" class="button button-lime" id="confirmOrder">تأكيد الطلب <span>←</span></button></div>`;
+  setDrawerStage(3);
+  document.querySelector("#editCustomer").addEventListener("click", () => setDrawerStage(2));
+  document.querySelector("#confirmOrder").addEventListener("click", () => {
+    if (orderConfirmed || cart.size === 0) return;
+    orderConfirmed = true;
+    const confirmButton = document.querySelector("#confirmOrder");
+    confirmButton.disabled = true;
+    let orderCode;
+    try { orderCode = createOrderCode(); }
+    catch {
+      orderConfirmed = false;
+      confirmButton.disabled = false;
+      showToast("تعذر إنشاء رقم الطلب بأمان. حدّث الصفحة وحاول مرة أخرى.");
+      return;
+    }
+    document.querySelector("#receiptPanel").innerHTML = `
+      <div class="receipt-success"><span>✓</span><small>تم تجهيز معاينة طلبك</small><h3>أهلًا يا ${escapeHtml(name.split(/\s+/)[0])}</h3><p>احتفظ بالإيصال ده أو خد له Screenshot.</p></div>
+      <div class="receipt-paper"><div class="receipt-brand"><b>سمارت إلكتريك</b><small>SMART ELECTRIC</small></div><div class="receipt-number"><span>رقم الطلب</span><b>${orderCode}</b></div>
+      ${order.map(({ product, qty }) => `<div class="receipt-line"><span><b>${escapeHtml(product.code)}</b> · ${escapeHtml(product.name)} <small>× ${qty}</small></span><strong>${(product.price * qty).toLocaleString("en-US")} ج.م</strong></div>`).join("")}
+      <div class="receipt-total"><span>المبلغ المطلوب من المندوب</span><b>${total.toLocaleString("en-US")} ج.م</b></div><div class="receipt-cash">الدفع كاش عند الاستلام</div></div>
+      <button class="button button-dark receipt-done" id="receiptDone">تمام</button>
+      <p class="prototype-disclaimer">معاينة فقط: الطلب لم يُرسل للمحل ولم يُحفظ. تأكيد الطلب الحقيقي والإيصال القابل للاسترجاع يحتاجان ربط قاعدة البيانات.</p>`;
+    cart.clear();
+    updateCart();
+    setDrawerStage(4);
+    document.querySelector("#customerForm").reset();
+    document.querySelector("#reviewPanel").replaceChildren();
+    document.querySelector("#receiptDone").addEventListener("click", hideDrawer);
+  });
+});
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+}
+function normalizeEgyptianPhone(value) {
+  let digits = String(value).replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 1632)).replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 1776)).replace(/\D/g, "");
+  if (digits.startsWith("0020")) digits = digits.slice(2);
+  if (digits.startsWith("20") && digits.length === 12) digits = `0${digits.slice(2)}`;
+  return digits;
+}
+function createOrderCode() {
+  const bytes = new Uint8Array(5);
+  if (!globalThis.crypto?.getRandomValues) throw new Error("Secure random number generator unavailable");
+  globalThis.crypto.getRandomValues(bytes);
+  const suffix = [...bytes].map((value) => value.toString(16).padStart(2, "0")).join("").toUpperCase();
+  return `SE-${new Date().toISOString().slice(2, 10).replaceAll("-", "")}-${suffix}`;
+}
+document.querySelector("#nextProducts").addEventListener("click", () => document.querySelector("#productGrid").scrollIntoView({ behavior: "smooth", block: "center" }));
+document.querySelector("#mobileMenu").addEventListener("click", () => document.querySelector(".main-nav").classList.toggle("mobile-open"));
+document.querySelectorAll(".main-nav a").forEach((link) => link.addEventListener("click", () => document.querySelector(".main-nav").classList.remove("mobile-open")));
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") hideDrawer(); });
+
+renderProducts();
+renderShowcase();
+updateCart();

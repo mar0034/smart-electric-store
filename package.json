@@ -1,0 +1,23 @@
+{
+  "name": "smart-electric-store",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "test": "node --test",
+    "check": "node --check api/order-status.js && node --check api/product-threshold.js && node --check lib/order-workflow.js && node --check lib/admin-auth.js && node --check scripts/grant-admin.js"
+  },
+  "dependencies": {
+    "firebase": "^12.6.0",
+    "firebase-admin": "^14.5.1"
+  },
+  "devDependencies": {
+    "vite": "^7.2.2"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.7"
+  },
+  "engines": { "node": ">=20" }
+}

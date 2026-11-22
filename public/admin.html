@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#14272e">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://firebaseinstallations.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <title>إدارة الطلبات | سمارت إلكتريك</title><link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml"><link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar"><a class="brand" href="/"><img src="assets/logo-mark.svg" alt=""><span>سمارت إلكتريك<small>لوحة إدارة الطلبات</small></span></a><button id="signout" class="quiet hidden" type="button">تسجيل الخروج</button></header>
+    <section id="login-panel" class="login-card" aria-labelledby="login-title">
+      <h1 id="login-title">دخول صاحب المتجر</h1><p>اللوحة خاصة بالحسابات التي منحها صاحب النظام صلاحية الإدارة.</p>
+      <form id="login-form"><label>البريد الإلكتروني<input name="email" type="email" autocomplete="username" maxlength="254" required></label><label>كلمة المرور<input name="password" type="password" autocomplete="current-password" minlength="8" required></label><button class="primary" type="submit">دخول آمن</button></form>
+      <p id="login-error" class="error" role="alert"></p>
+    </section>
+    <section id="dashboard" class="hidden" aria-live="polite">
+      <div class="welcome"><div><h1>أهلاً بيك</h1><p>تابع طلبات اليوم والمخزون من هنا.</p></div><span id="connection" class="connection">جارٍ الاتصال…</span></div>
+      <div class="stats"><article><span>طلبات اليوم</span><strong id="today-count">—</strong></article><article><span>مبيعات اليوم غير الملغاة</span><strong id="today-sales">—</strong></article><article><span>منتجات قاربت على النفاد</span><strong id="low-count">—</strong></article></div>
+      <section class="panel"><div class="section-head"><div><h2>تنبيهات المخزون</h2><p>عدّل حد التنبيه لكل منتج.</p></div></div><div id="low-stock" class="low-stock"><p class="muted">جارٍ تحميل المنتجات…</p></div></section>
+      <section class="panel"><div class="section-head"><div><h2>الطلبات</h2><p>أحدث 100 طلب. تتحدث القائمة تلقائيًا.</p></div><button class="quiet" id="refresh" type="button">إعادة تحميل</button></div><div id="orders" class="orders"><p class="muted">جارٍ تحميل الطلبات…</p></div></section>
+      <p id="dashboard-error" class="error" role="alert"></p>
+    </section>
+  </main>
+  <script type="module" src="admin.js"></script>
+</body></html>
