@@ -11,6 +11,7 @@ export default defineConfig({
     async closeBundle() {
       await mkdir(resolve("dist/assets"), { recursive: true });
       await copyFile(resolve("public/assets/logo-original.png"), resolve("dist/assets/logo-original.png"));
+      await copyFile(resolve("public/robots.txt"), resolve("dist/robots.txt"));
     },
   }],
   build: {

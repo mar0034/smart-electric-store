@@ -1,3 +1,20 @@
+import { isValidDeliveryAddress, isValidEgyptianFullName, normalizeEgyptianPhone } from "./customer-validation.js";
+import { initializeApp } from "firebase/app";
+import { getToken, initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
+
+const firebaseClientConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+};
+let appCheck = null;
+const appCheckSiteKey = import.meta.env.VITE_FIREBASE_APPCHECK_SITE_KEY;
+if (appCheckSiteKey && Object.values(firebaseClientConfig).every(Boolean)) {
+  const firebaseApp = initializeApp(firebaseClientConfig);
+  appCheck = initializeAppCheck(firebaseApp, { provider: new ReCaptchaV3Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+}
+
 const products = [
   { id: "se-101", code: "SE-101", name: "وحدة إضاءة معلّقة مودرن", category: "إضاءة داخلية", price: 1250, kind: "pendant", tone: "sand", badge: "اختيار مميز", photo: "15857173" },
   { id: "se-102", code: "SE-102", name: "أباجورة مكتب مرنة", category: "إضاءة داخلية", price: 680, kind: "desk", tone: "lavender", badge: "عملي", photo: "11577992" },
@@ -27,6 +44,7 @@ const cart = new Map();
 let activeFilter = "الكل";
 let drawerStage = 1;
 let orderConfirmed = false;
+let orderSubmissionId = "";
 const photoUrl = (id, width = 900) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${width}`;
 function productPhoto(product, width = 900) {
   const imageId = /^\d+$/.test(String(product.photo)) ? product.photo : "29744511";
@@ -88,7 +106,8 @@ function setFilter(filter) {
 
 function addToCart(id) {
   if (!products.some((item) => item.id === id)) return;
-  if (cart.size === 0) orderConfirmed = false;
+  orderConfirmed = false;
+  orderSubmissionId = "";
   if (drawerStage !== 1) setDrawerStage(1);
   const existing = cart.get(id) || 0;
   cart.set(id, existing + 1);
@@ -203,69 +222,115 @@ document.querySelector("#customerForm").addEventListener("submit", (event) => {
   nameField.value = nameField.value.trim();
   addressField.value = addressField.value.trim();
   phoneField.value = normalizeEgyptianPhone(phoneField.value);
-  nameField.setCustomValidity(nameField.value ? "" : "اكتب اسمك من فضلك.");
-  addressField.setCustomValidity(addressField.value.length >= 8 ? "" : "اكتب عنوانًا واضحًا من 8 أحرف على الأقل.");
-  phoneField.setCustomValidity(/^01[0125]\d{8}$/.test(phoneField.value) ? "" : "اكتب رقم موبايل مصري صحيح من 11 رقمًا، مثل 01012345678.");
+  nameField.setCustomValidity(isValidEgyptianFullName(nameField.value) ? "" : "اكتب الاسم الكامل بحروف عربية أو إنجليزية، مثل أحمد محمد.");
+  addressField.setCustomValidity(isValidDeliveryAddress(addressField.value) ? "" : "اكتب عنوانًا واضحًا: المحافظة والمنطقة والشارع ورقم العقار أو علامة مميزة.");
+  phoneField.setCustomValidity(phoneField.value ? (normalizeEgyptianPhone(phoneField.value) ? "" : "اكتب رقم موبايل مصري صحيحًا، مثل +20 10 1234 5678.") : "اكتب رقم الموبايل من فضلك.");
   if (!form.reportValidity()) return;
   const data = new FormData(form);
   const order = [...cart.entries()].map(([id, qty]) => ({ product: products.find((item) => item.id === id), qty }));
-  const total = order.reduce((sum, item) => sum + item.product.price * item.qty, 0);
+  let total = order.reduce((sum, item) => sum + item.product.price * item.qty, 0);
   const name = String(data.get("customerName")).trim();
   const phone = String(data.get("customerPhone")).trim();
   if (order.length === 0) { setDrawerStage(1); showToast("السلة فاضية؛ أضف منتجًا الأول"); return; }
   const address = String(data.get("customerAddress")).trim();
-  document.querySelector("#reviewPanel").innerHTML = `
+  const reviewPanel = document.querySelector("#reviewPanel");
+  const renderReview = () => { reviewPanel.innerHTML = `
     <div class="review-intro"><span class="step-kicker">الخطوة ٢ من ٣</span><h3>راجع التفاصيل قبل التأكيد</h3></div>
     <div class="review-customer"><b>${escapeHtml(name)}</b><span>${escapeHtml(phone)}</span><small>${escapeHtml(address)}</small></div>
     <div class="review-lines">${order.map(({ product, qty }) => `<div class="review-line"><span><b>${escapeHtml(product.code)}</b> · ${escapeHtml(product.name)} <small>× ${qty}</small></span><strong>${(product.price * qty).toLocaleString("en-US")} ج.م</strong></div>`).join("")}</div>
     <div class="review-total"><span>المبلغ المطلوب من المندوب</span><b>${total.toLocaleString("en-US")} ج.م</b></div>
-    <div class="cash-note"><span>✓</span><div><b>الدفع كاش عند الاستلام</b><small>المبلغ الموضح هو إجمالي المنتجات التجريبي.</small></div></div>
-    <div class="form-actions"><button type="button" class="back-button" id="editCustomer">تعديل بياناتي</button><button type="button" class="button button-lime" id="confirmOrder">تأكيد الطلب <span>←</span></button></div>`;
-  setDrawerStage(3);
-  document.querySelector("#editCustomer").addEventListener("click", () => setDrawerStage(2));
-  document.querySelector("#confirmOrder").addEventListener("click", () => {
+    <div class="cash-note"><span>✓</span><div><b>الدفع كاش عند الاستلام</b><small>لو سعر أي منتج اتغير، هنراجع السعر معاك قبل تسجيل الطلب.</small></div></div>
+    <div class="form-actions"><button type="button" class="back-button" id="editCustomer">تعديل بياناتي</button><button type="button" class="button button-lime" id="confirmOrder">تأكيد الطلب <span>←</span></button></div>`; };
+  const bindReviewActions = () => {
+  document.querySelector("#editCustomer").addEventListener("click", () => {
+    orderConfirmed = false;
+    orderSubmissionId = "";
+    setDrawerStage(2);
+  });
+  document.querySelector("#confirmOrder").addEventListener("click", async () => {
     if (orderConfirmed || cart.size === 0) return;
     orderConfirmed = true;
     const confirmButton = document.querySelector("#confirmOrder");
     confirmButton.disabled = true;
-    let orderCode;
-    try { orderCode = createOrderCode(); }
-    catch {
+    try {
+      if (!orderSubmissionId) orderSubmissionId = globalThis.crypto.randomUUID();
+      const headers = { "Content-Type": "application/json" };
+      if (appCheck) headers["X-Firebase-AppCheck"] = (await getToken(appCheck)).token;
+      const response = await fetch("/api/order", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          submissionId: orderSubmissionId,
+          customer: { name, phone, address },
+          items: [...cart.entries()].map(([productId, quantity]) => ({
+            productId,
+            quantity,
+            expectedUnitPrice: products.find((product) => product.id === productId).price,
+          })),
+        }),
+        cache: "no-store",
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const error = new Error(result.error || "تعذر تأكيد الطلب. راجع بياناتك وحاول مرة أخرى.");
+        error.priceUpdates = result.priceUpdates;
+        throw error;
+      }
+      const savedOrder = result.order;
+      const whatsappNumber = "201147917709";
+      const whatsappLines = savedOrder.items.map((item) => `• ${item.code} - ${item.name} × ${item.quantity} = ${Number(item.lineTotal).toLocaleString("en-US")} ج.م`);
+      const whatsappText = [
+        "طلب جديد من متجر سمارت إلكتريك",
+        `رقم الطلب: ${savedOrder.orderCode}`,
+        `الاسم: ${name}`,
+        `رقم الموبايل: ${phone}`,
+        `العنوان: ${address}`,
+        "المنتجات:",
+        ...whatsappLines,
+        `الإجمالي كاش عند الاستلام: ${Number(savedOrder.total).toLocaleString("en-US")} ج.م`,
+      ].join("\n");
+      const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappText)}`;
+      document.querySelector("#receiptPanel").innerHTML = `
+        <div class="receipt-success"><span>✓</span><small>تم تسجيل طلبك</small><h3>أهلًا يا ${escapeHtml(name.split(/\s+/)[0])}</h3><p>احتفظ برقم الطلب أو خد Screenshot للإيصال.</p></div>
+        <div class="receipt-paper"><div class="receipt-brand"><b>سمارت إلكتريك</b><small>SMART ELECTRIC</small></div><div class="receipt-number"><span>رقم الطلب</span><b>${escapeHtml(savedOrder.orderCode)}</b></div>
+        ${savedOrder.items.map((item) => `<div class="receipt-line"><span><b>${escapeHtml(item.code)}</b> · ${escapeHtml(item.name)} <small>× ${Number(item.quantity)}</small></span><strong>${Number(item.lineTotal).toLocaleString("en-US")} ج.م</strong></div>`).join("")}
+        <div class="receipt-total"><span>المبلغ المطلوب من المندوب</span><b>${Number(savedOrder.total).toLocaleString("en-US")} ج.م</b></div><div class="receipt-cash">الدفع كاش عند الاستلام</div></div>
+        <p class="prototype-disclaimer" role="status">تم تسجيل الطلب في لوحة المحل. اضغط الزر لفتح واتساب، ثم اضغط إرسال لإبلاغ المحل وتأكيد التجهيز.</p>
+        <a class="button button-lime receipt-done" href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noopener noreferrer">إرسال الطلب على واتساب</a>
+        <button class="button button-dark receipt-done" id="receiptDone">تمام</button>`;
+      cart.clear();
+      updateCart();
+      setDrawerStage(4);
+      document.querySelector("#customerForm").reset();
+      reviewPanel.replaceChildren();
+      orderSubmissionId = "";
+      document.querySelector("#receiptDone").addEventListener("click", hideDrawer);
+    } catch (error) {
       orderConfirmed = false;
       confirmButton.disabled = false;
-      showToast("تعذر إنشاء رقم الطلب بأمان. حدّث الصفحة وحاول مرة أخرى.");
-      return;
+      if (Array.isArray(error.priceUpdates) && error.priceUpdates.length) {
+        for (const update of error.priceUpdates) {
+          const product = products.find((item) => item.id === update.productId);
+          if (product && Number.isFinite(update.unitPrice) && update.unitPrice >= 0) product.price = update.unitPrice;
+        }
+        total = order.reduce((sum, item) => sum + item.product.price * item.qty, 0);
+        renderProducts();
+        updateCart();
+        renderReview();
+        bindReviewActions();
+        showToast("اتحدث سعر منتج. راجع المجموع الجديد وأكد الطلب مرة تانية.");
+        return;
+      }
+      showToast(error.message || "تعذر تأكيد الطلب. حاول مرة أخرى.");
     }
-    document.querySelector("#receiptPanel").innerHTML = `
-      <div class="receipt-success"><span>✓</span><small>تم تجهيز معاينة طلبك</small><h3>أهلًا يا ${escapeHtml(name.split(/\s+/)[0])}</h3><p>احتفظ بالإيصال ده أو خد له Screenshot.</p></div>
-      <div class="receipt-paper"><div class="receipt-brand"><b>سمارت إلكتريك</b><small>SMART ELECTRIC</small></div><div class="receipt-number"><span>رقم الطلب</span><b>${orderCode}</b></div>
-      ${order.map(({ product, qty }) => `<div class="receipt-line"><span><b>${escapeHtml(product.code)}</b> · ${escapeHtml(product.name)} <small>× ${qty}</small></span><strong>${(product.price * qty).toLocaleString("en-US")} ج.م</strong></div>`).join("")}
-      <div class="receipt-total"><span>المبلغ المطلوب من المندوب</span><b>${total.toLocaleString("en-US")} ج.م</b></div><div class="receipt-cash">الدفع كاش عند الاستلام</div></div>
-      <button class="button button-dark receipt-done" id="receiptDone">تمام</button>
-      <p class="prototype-disclaimer">معاينة فقط: الطلب لم يُرسل للمحل ولم يُحفظ. تأكيد الطلب الحقيقي والإيصال القابل للاسترجاع يحتاجان ربط قاعدة البيانات.</p>`;
-    cart.clear();
-    updateCart();
-    setDrawerStage(4);
-    document.querySelector("#customerForm").reset();
-    document.querySelector("#reviewPanel").replaceChildren();
-    document.querySelector("#receiptDone").addEventListener("click", hideDrawer);
   });
+  };
+  renderReview();
+  setDrawerStage(3);
+  bindReviewActions();
 });
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
-}
-function normalizeEgyptianPhone(value) {
-  let digits = String(value).replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 1632)).replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 1776)).replace(/\D/g, "");
-  if (digits.startsWith("0020")) digits = digits.slice(2);
-  if (digits.startsWith("20") && digits.length === 12) digits = `0${digits.slice(2)}`;
-  return digits;
-}
-function createOrderCode() {
-  const bytes = new Uint8Array(5);
-  if (!globalThis.crypto?.getRandomValues) throw new Error("Secure random number generator unavailable");
-  globalThis.crypto.getRandomValues(bytes);
-  const suffix = [...bytes].map((value) => value.toString(16).padStart(2, "0")).join("").toUpperCase();
-  return `SE-${new Date().toISOString().slice(2, 10).replaceAll("-", "")}-${suffix}`;
 }
 document.querySelector("#nextProducts").addEventListener("click", () => document.querySelector("#productGrid").scrollIntoView({ behavior: "smooth", block: "center" }));
 document.querySelector("#mobileMenu").addEventListener("click", () => document.querySelector(".main-nav").classList.toggle("mobile-open"));

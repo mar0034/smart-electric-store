@@ -53,33 +53,47 @@ async function postAdmin(path, payload) {
   if (!response.ok) throw new Error(apiErrorMessage(body));
   return body;
 }
-function renderOrders(snap) {
+let orderRenderVersion = 0;
+async function renderOrders(snap) {
   const target = document.querySelector("#orders");
+  const renderVersion = ++orderRenderVersion;
   if (snap.empty) { target.innerHTML = '<p class="empty">مفيش طلبات لحد دلوقتي.</p>'; return; }
-  target.replaceChildren(...snap.docs.map((docSnap) => {
-    const order = docSnap.data();
+  try {
+    const { orders } = await postAdmin("/api/admin-orders", {});
+    if (renderVersion !== orderRenderVersion) return;
+    target.replaceChildren(...orders.map((order) => {
     const card = document.createElement("article"); card.className = "order-card";
     const top = document.createElement("div"); top.className = "order-top";
-    const code = document.createElement("span"); code.className = "order-code"; code.textContent = `طلب ${escapeText(order.orderCode || docSnap.id)}`;
-    const customer = document.createElement("span"); customer.className = "order-meta"; customer.textContent = `${escapeText(order.customer?.name)} · ${escapeText(order.customer?.phone)}`;
+    const code = document.createElement("span"); code.className = "order-code"; code.textContent = `طلب ${escapeText(order.orderCode || order.id)}`;
+    const customer = document.createElement("div"); customer.className = "order-customer order-meta";
+    const customerName = document.createElement("b"); customerName.textContent = escapeText(order.customer?.name || "بيانات العميل غير متاحة");
+    const customerPhone = document.createElement("span"); customerPhone.textContent = escapeText(order.customer?.phone || "");
+    const customerAddress = document.createElement("span"); customerAddress.textContent = escapeText(order.customer?.address || "");
+    customer.append(customerName, customerPhone, customerAddress);
     top.append(code, customer);
     const items = document.createElement("p"); items.className = "order-items";
-    items.textContent = Array.isArray(order.items) ? order.items.map((item) => `${escapeText(item.name || item.productId)} × ${Number(item.quantity) || 0}`).join("، ") : "لا توجد تفاصيل منتجات";
+    items.textContent = Array.isArray(order.items) ? order.items.map((item) => `${escapeText(item.code || item.productId)} · ${escapeText(item.name || item.productId)} × ${Number(item.quantity) || 0} — ${money(item.lineTotal)}`).join("\n") : "لا توجد تفاصيل منتجات";
     const bottom = document.createElement("div"); bottom.className = "order-bottom";
     const total = document.createElement("strong"); total.className = "order-total"; total.textContent = money(order.total);
-    const select = document.createElement("select"); select.className = "status-select"; select.setAttribute("aria-label", `حالة الطلب ${order.orderCode || docSnap.id}`);
+    const noticeLabels = { customer_action_required: "في انتظار إرسال العميل على واتساب" };
+    const notice = document.createElement("span"); notice.className = "order-meta"; notice.textContent = `واتساب: ${noticeLabels[order.whatsappNotification] || "غير معروف"}`;
+    const select = document.createElement("select"); select.className = "status-select"; select.setAttribute("aria-label", `حالة الطلب ${order.orderCode || order.id}`);
     const labels = { new:"جديد", confirmed:"تم التأكيد", out_for_delivery:"خرج للتوصيل", delivered:"تم التسليم", cancelled:"ملغي" };
     for (const [value, label] of Object.entries(labels)) { const option = document.createElement("option"); option.value = value; option.textContent = label; select.append(option); }
     select.value = labels[order.status] ? order.status : "new";
     const oldStatus = select.value;
     select.addEventListener("change", async () => {
       select.disabled = true; dashboardError.textContent = "";
-      try { await postAdmin("/api/order-status", { orderId: docSnap.id, status: select.value }); }
+      try { await postAdmin("/api/order-status", { orderId: order.id, status: select.value }); }
       catch (error) { dashboardError.textContent = error.message; select.value = oldStatus; }
       finally { select.disabled = false; }
     });
-    bottom.append(total, select); card.append(top, items, bottom); return card;
-  }));
+    bottom.append(total, notice, select); card.append(top, items, bottom); return card;
+    }));
+  } catch (error) {
+    if (renderVersion !== orderRenderVersion) return;
+    dashboardError.textContent = error.message;
+  }
 }
 function renderLowStock(snap) {
   const target = document.querySelector("#low-stock");

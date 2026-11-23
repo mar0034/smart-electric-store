@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#14272e">
   <meta name="description" content="سمارت إلكتريك — أدوات كهربائية وإضاءة وديكور منزلي.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https://images.pexels.com data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https://images.pexels.com data:; connect-src 'self' https://firebaseappcheck.googleapis.com https://firebaseinstallations.googleapis.com https://www.google.com/recaptcha/; frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
   <title>سمارت إلكتريك | إضاءة وأدوات كهربائية</title>
   <link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
@@ -130,9 +130,9 @@
     <section class="checkout-panel" id="checkoutPanel" hidden>
       <form id="customerForm" class="customer-form" autocomplete="on">
         <h3>بيانات الاستلام</h3><p>اكتب بياناتك عشان نجهز طلبك.</p>
-        <label>الاسم الكامل<input name="customerName" required maxlength="80" placeholder="مثال: أحمد محمد"></label>
-        <label>رقم الموبايل<input name="customerPhone" required inputmode="tel" autocomplete="tel" maxlength="20" pattern="01[0125][0-9]{8}" title="اكتب رقم موبايل مصري صحيح من 11 رقمًا" placeholder="01xxxxxxxxx"></label>
-        <label>عنوان الاستلام<textarea name="customerAddress" required maxlength="300" rows="3" placeholder="المحافظة، المنطقة، الشارع، وأقرب علامة مميزة"></textarea></label>
+        <label>الاسم الكامل<input name="customerName" required autocomplete="name" maxlength="80" placeholder="مثال: أحمد محمد"></label>
+        <label>رقم الموبايل<input name="customerPhone" required type="tel" inputmode="tel" autocomplete="tel" maxlength="24" title="اكتب رقم موبايل مصري صحيح، مثل +20 10 1234 5678" placeholder="+20 10 1234 5678"></label>
+        <label>عنوان الاستلام<textarea name="customerAddress" required autocomplete="street-address" maxlength="300" rows="3" placeholder="المحافظة، المنطقة، الشارع، رقم العقار، وأقرب علامة مميزة"></textarea></label>
         <div class="cash-note"><span>✓</span><div><b>الدفع كاش عند الاستلام</b><small>هتدفع للمندوب لما تستلم طلبك.</small></div></div>
         <div class="form-actions"><button type="button" class="back-button" id="backToCart">رجوع للسلة</button><button class="button button-lime" type="submit">مراجعة الطلب <span>←</span></button></div>
       </form>

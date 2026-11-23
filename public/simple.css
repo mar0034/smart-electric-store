@@ -353,12 +353,11 @@ body { color: var(--ink); font-family: var(--font); -webkit-font-smoothing: auto
   .footer-bottom { gap: 8px; font-size: 9px; }
 }
 
-
-/* Keep the Arabic storefront centered and contained on narrow mobile viewports. */
+/* Keep the RTL storefront centered and inside the visual viewport on mobile. */
 @media (max-width: 850px) {
   html, body { max-width: 100%; overflow-x: clip; }
   main#top { width: 100%; }
-  main#top > .wrap {
+  .wrap {
     width: min(650px, calc(100% - 28px));
     margin-left: auto;
     margin-right: auto;
