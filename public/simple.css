@@ -157,7 +157,7 @@
 .showcase-heading button { border: 1px solid #dfe5df; background: white; color: #52645e; padding: 7px 10px; font: inherit; font-size: 8px; cursor: pointer; }
 .showcase-viewport { overflow: hidden; direction: ltr; mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); }
 .showcase-track { display: flex; width: max-content; gap: 11px; animation: product-loop 48s linear infinite; }
-.product-showcase:hover .showcase-track, .product-showcase:focus-within .showcase-track, .product-showcase.showcase-paused .showcase-track { animation-play-state: paused; }
+.product-showcase.showcase-paused .showcase-track { animation-play-state: paused; }
 .showcase-card { direction: rtl; width: 190px; padding: 0; border: 1px solid #e5e9e3; background: white; color: var(--ink); text-align: right; cursor: pointer; overflow: hidden; }
 .showcase-image { display: block; height: 105px; background: #f0f2ed; overflow: hidden; }
 .showcase-image img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
