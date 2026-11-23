@@ -24,12 +24,21 @@
 
 ## إعداد Firebase المطلوب
 
-1. أنشئ مشروع Firestore وفعّل Email/Password في Firebase Authentication.
-2. أنشئ مستخدم المدير من لوحة Firebase Auth، وخذ UID الخاص به.
-3. امنح Custom Claim من بيئة موثوقة لديها صلاحيات Admin SDK:
-   `node scripts/grant-admin.js <AUTH_UID> true`
-   ولإلغاء الصلاحية: استبدل `true` بـ`false`. بعد ذلك سجّل خروجًا ودخولًا لتحديث الرمز.
-4. انشر `firestore.rules`، واضبط متغيرات `VITE_FIREBASE_*` و`FIREBASE_SERVICE_ACCOUNT_JSON` في Vercel. بيانات الخدمة خاصة بالخادم فقط.
+لوحة المدير لا تعمل إلا بعد ربطها بمشروع Firebase حقيقي. إعدادها مرة واحدة يكون كالتالي:
+
+1. من [Firebase Console](https://console.firebase.google.com/) أنشئ مشروعًا للمتجر، وأنشئ قاعدة Firestore في وضع الإنتاج. احتفظ باسم المشروع وموقع قاعدة البيانات؛ تغيير الموقع بعد الإنشاء غير متاح عادةً.
+2. من **Authentication → Sign-in method** فعّل **Email/Password**. من **Project settings → Your apps** أضف تطبيق ويب، وانسخ قيم Firebase Web Config إلى متغيرات `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` في إعدادات Vercel. هذه القيم مخصصة للواجهة، وليست كلمة مرور أو مفتاح خدمة.
+3. من **Authentication → Users** أضف حساب المدير بالبريد الذي سيستعمله. عيّن كلمة مروره داخل Firebase أو استخدم إجراء إعادة تعيين كلمة المرور؛ لا ترسلها في واتساب أو GitHub أو المحادثة.
+4. امنح الحساب صلاحية الأدمن باستخدام Firebase Admin SDK من جهاز موثوق. خزّن مفتاح حساب الخدمة خارج مجلد المشروع، ثم عرّف `GOOGLE_APPLICATION_CREDENTIALS` بمساره في جلسة PowerShell، وشغّل:
+   `node scripts/grant-admin.js <ADMIN_EMAIL> true`
+   يمكن استخدام Firebase Auth UID بدل البريد. لإلغاء الصلاحية استخدم `false`. السكربت لا يطبع البريد أو UID. بعد تغيير الصلاحية، سجّل المدير خروجًا ثم دخولًا.
+5. في **Firestore → Rules** انشر محتوى `firestore.rules` بعد مراجعته للمشروع الصحيح. القواعد تمنع القراءة العامة والكتابة المباشرة؛ الطلبات والتعديلات تمر عبر Vercel API.
+6. أضف متغيرات الخادم `FIREBASE_SERVICE_ACCOUNT_JSON` و`ORDER_PII_ENCRYPTION_KEY` في **Vercel → Project → Settings → Environment Variables**. اختر Production وPreview حسب البيئة، ثم أعد نشر البيئة المطلوبة. لا تضف هذين المتغيرين إلى `VITE_*` أو ملفات `public/` أو GitHub.
+7. سجّل تطبيق الويب في Firebase App Check باستخدام reCAPTCHA v3، وضع site key في `VITE_FIREBASE_APPCHECK_SITE_KEY`. كود الطلب يتطلب App Check افتراضيًا، فلا تفتح استقبال الطلبات قبل إكمال هذا الإعداد.
+
+بعدها افتح `https://<نطاق-المتجر>/admin.html`، وسجّل الدخول ببريد المدير وكلمة مروره التي أعددتها في Firebase. تظهر الطلبات والمخزون بعد توفر مستندات المنتجات الحقيقية. إرسال الطلب للواتساب ما زال يتطلب من العميل مراجعة الرسالة الجاهزة والضغط على **إرسال**.
+
+**تنبيه أمني:** لا ترسل هنا كلمة مرور المدير أو JSON حساب الخدمة أو مفاتيح Vercel. لا تنشر Firestore Rules أو إعدادات Auth في مشروع إنتاج إلا بعد التأكد من اسم المشروع ومراجعة القواعد؛ هذه تغييرات إنتاجية تؤثر على الوصول للطلبات.
 
 ## الطلبات الحقيقية وواتساب
 
@@ -57,3 +66,4 @@
 ## أصل المشروع
 
 الصور التجريبية في المتجر هي صور توضيحية من Pexels؛ لا تمثل مخزونًا مؤكدًا. استبدلها بصور المنتجات وأسعارها المعتمدة قبل البيع.
+
