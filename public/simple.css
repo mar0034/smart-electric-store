@@ -363,3 +363,109 @@ body { color: var(--ink); font-family: var(--font); -webkit-font-smoothing: auto
     margin-right: auto;
   }
 }
+
+/* Mobile-first usability refinements: comfortable reading and touch targets. */
+@media (max-width: 850px) {
+  .icon-button, .mobile-menu { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; }
+  .header-actions { gap: 8px; }
+  .main-nav a { min-height: 48px; font-size: 15px; }
+  .filter-pills { scrollbar-width: none; }
+  .filter-pills::-webkit-scrollbar { display: none; }
+  .add-button, .slider-arrow { min-width: 44px; min-height: 44px; }
+  .showcase-heading button { min-height: 44px; }
+}
+@media (max-width: 560px) {
+  .wrap { width: min(100% - 32px, 430px); }
+  .announcement { min-height: 36px; padding: 7px 12px; font-size: 11px; text-align: center; line-height: 1.5; }
+  .site-header { height: 68px; padding-inline: 10px; gap: 8px; }
+  .brand { gap: 7px; }
+  .brand-copy strong { font-size: 14px; }
+  .brand-copy small { font-size: 9px; letter-spacing: .12em; }
+  .brand-mark { width: 38px; height: 38px; }
+  .header-actions { gap: 3px; }
+  .search-box { width: 40px; min-height: 44px; }
+  .hero { margin-top: 10px; }
+  .hero-copy { padding: 28px 20px 23px; }
+  .hero h1 { font-size: clamp(31px, 8.8vw, 37px); line-height: 1.4; }
+  .hero-copy p { max-width: 36ch; font-size: 14px; line-height: 1.8; }
+  .hero-actions { flex-wrap: wrap; gap: 10px; }
+  .hero-actions .button { min-height: 48px; }
+  .hero-visual { min-height: 250px; }
+  .benefit { min-height: 68px; gap: 8px; padding-inline: 8px; }
+  .benefit b { font-size: 12px; }
+  .benefit small { font-size: 11px; line-height: 1.5; }
+  .section { padding-top: 42px; }
+  .section-heading h2, .store-copy h2 { font-size: 24px; }
+  .subtle-link { min-height: 44px; display: inline-flex; align-items: center; font-size: 12px; }
+  .category-grid { gap: 10px; }
+  .category-card { min-height: 122px; padding: 13px; }
+  .category-number { font-size: 11px; }
+  .category-info b { font-size: 13px; }
+  .category-info small { font-size: 11px; line-height: 1.5; }
+  .category-arrow { width: 32px; height: 32px; }
+  .products-section { margin-top: 34px; padding: 34px 0 40px; }
+  .product-controls { gap: 8px; }
+  .filter-pills { min-width: 0; max-width: calc(100vw - 94px); flex: 1; }
+  .filter-pill { flex: 0 0 auto; min-height: 40px; padding: 8px 11px; font-size: 11px; }
+  .slider-arrow { width: 44px; height: 44px; }
+  .product-grid { gap: 12px; }
+  .product-card { min-width: 0; padding: 7px; }
+  .product-picture { height: clamp(132px, 42vw, 178px); }
+  .product-badge { top: 8px; right: 7px; padding: 5px 7px; font-size: 10px; }
+  .favorite-button { width: 36px; height: 36px; font-size: 18px; }
+  .sku { font-size: 10px; }
+  .product-info { padding: 10px 5px 5px; }
+  .product-category { font-size: 11px; }
+  .product-info h3 { min-height: 44px; margin: 5px 0 8px; font-size: 13px; line-height: 1.55; }
+  .product-bottom { gap: 6px; }
+  .price { font-size: 15px; }
+  .price small { font-size: 10px; }
+  .add-button { width: 44px; height: 44px; font-size: 24px; }
+  .catalog-note { font-size: 11px; }
+  .showcase-heading b { font-size: 14px; }
+  .showcase-heading small { font-size: 11px; }
+  .showcase-heading button { padding-inline: 10px; font-size: 11px; white-space: nowrap; }
+  .showcase-card { width: min(190px, 62vw); }
+  .showcase-image { height: 112px; }
+  .showcase-copy { padding: 10px; }
+  .showcase-copy b, .showcase-copy small { font-size: 12px; }
+  .steps-heading h2 { font-size: 23px; }
+  .steps-heading p { font-size: 12px; }
+  .steps-track { gap: 14px; padding: 16px; }
+  .customer-step { gap: 12px; }
+  .customer-step b { font-size: 14px; }
+  .customer-step small { font-size: 12px; line-height: 1.6; }
+  .step-number { width: 40px; height: 40px; font-size: 15px; }
+  .map-card.location-card { padding: 16px; }
+  .location-card b { font-size: 15px; }
+  .location-card small { font-size: 13px; }
+  .location-card strong { font-size: 12px; }
+  .checkout-progress { padding: 12px 14px; }
+  .progress-step { gap: 5px; font-size: 10px; }
+  .progress-step i { width: 28px; height: 28px; font-size: 11px; }
+  .checkout-panel, .review-panel, .receipt-panel { padding: 18px 16px 24px; }
+  .customer-form h3, .review-intro h3 { font-size: 18px; }
+  .customer-form > p { font-size: 13px; line-height: 1.6; }
+  .customer-form label { margin-bottom: 16px; font-size: 13px; }
+  .customer-form input, .customer-form textarea { min-height: 48px; margin-top: 7px; padding: 12px; font-size: 16px; }
+  .customer-form textarea { min-height: 92px; }
+  .cash-note { padding: 13px; }
+  .cash-note b { font-size: 13px; }
+  .cash-note small { font-size: 11px; line-height: 1.5; }
+  .form-actions .button, .form-actions .back-button { min-height: 48px; font-size: 13px; }
+  .review-customer b { font-size: 14px; }
+  .review-customer span { font-size: 14px; }
+  .review-customer small { font-size: 12px; }
+  .review-line, .receipt-line { font-size: 12px; }
+  .review-line b, .receipt-line b, .review-line strong, .receipt-line strong { font-size: 12px; }
+  .review-total, .receipt-total { font-size: 13px; }
+  .receipt-success small, .receipt-success p { font-size: 12px; line-height: 1.6; }
+  .receipt-number { font-size: 12px; }
+  .receipt-number b { font-size: 13px; }
+  .receipt-brand b { font-size: 15px; }
+  .receipt-brand small, .receipt-cash { font-size: 11px; }
+  .prototype-disclaimer { font-size: 10px; }
+  .footer-main p, .footer-contact, .footer-top { font-size: 11px; }
+  .footer-bottom { font-size: 10px; }
+}
+
