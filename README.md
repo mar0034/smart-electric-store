@@ -47,9 +47,21 @@
 - بيانات الاسم والموبايل والعنوان تُشفّر في الخادم بـAES-256-GCM قبل تخزينها في Firestore. لا يرجعها إلا `/api/admin-orders` بعد تحقق تسجيل الدخول وFirebase Custom Claim `admin: true`.
 - اضبط `ORDER_PII_ENCRYPTION_KEY` كـServer-only environment variable في Vercel، بقيمة Base64 لـ32 بايت عشوائية. لتوليدها محليًا في PowerShell: `[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))`. انسخ القيمة مباشرة إلى إعدادات Vercel، ولا ترسلها في واتساب أو تضفها للمستودع. فقدان المفتاح يعني فقدان القدرة على فك بيانات العملاء المشفّرة.
 - اجعل `FIREBASE_APP_CHECK_REQUIRED=true` في Vercel، وسجّل تطبيق الويب في Firebase App Check باستخدام reCAPTCHA v3، واضبط `VITE_FIREBASE_APPCHECK_SITE_KEY` كمتغير Vite غير سري. يرفض endpoint الطلبات التي لا تحمل رمز App Check صالحًا.
-- حد الطلبات العام 5 محاولات لكل IP في الدقيقة. يجزّأ IP بـHMAC قبل التخزين؛ فعّل Firestore TTL لحقل `expiresAt` في مجموعتي `_orderRateLimits` و`_orderIdempotency` لتنظيف السجلات القديمة. كل تغييرات المخزون وحفظ الطلب تتم ذريًا، وإعادة المحاولة بنفس مفتاح الإرسال لا تنشئ طلبًا مكررًا.
+- حد الطلبات العام 5 محاولات لكل IP في الدقيقة. يجزّأ IP بـHMAC قبل التخزين. سجلات `_orderRateLimits` و`_orderIdempotency` تحمل `expiresAt`؛ لا تفعّل Firestore TTL دون مراجعة التكلفة، لأن حذف TTL يتطلب خطة فوترة مفعّلة في Firebase. على Spark المجاني، تجاوز حصص Firestore يوقف استخدام Firestore للفترة المتبقية بدل التحول تلقائيًا للدفع. كل تغييرات المخزون وحفظ الطلب تتم ذريًا، وإعادة المحاولة بنفس مفتاح الإرسال لا تنشئ طلبًا مكررًا.
 - بعد حفظ الطلب في الداشبورد، يفتح زر واتساب محادثة مع رقم المحل برسالة جاهزة فيها بيانات الطلب والعنوان. العميل لازم يضغط «إرسال» داخل واتساب؛ تطبيق WhatsApp Business وحده لا يرسل رسالة آلية من الموقع.
 - الطلب يظهر في الداشبورد `/admin.html` فورًا عبر Firestore listener، وحالته توضّح أن إرسال واتساب ينتظر ضغطة العميل. صفحة الإدارة غير مرتبطة بقوائم المتجر ومعلّمة `noindex`، لكن الحماية الفعلية هي Firebase Auth وCustom Claim؛ معرفة الرابط وحدها لا تسمح برؤية الطلبات.
+
+## بوت واتساب Cloud API (معاينة؛ يحتاج إعداد حساب Meta)
+
+- كود Cloudflare Worker موجود في `worker.js` وإعداد Wrangler في `wrangler.toml`. نشر Worker على Cloudflare منفصل عن Vercel؛ رفع ملفات المشروع إلى Vercel لا ينشر البوت.
+- Worker يتحقق من `X-Hub-Signature-256` ويفشل مغلقًا إذا غاب `META_APP_SECRET`، ويحد حجم webhook، ويتجاهل `wamid` المكرر. لا يكتب Firestore مباشرة بمفتاح الويب.
+- المنتجات تأتي من `GET /api/products` الذي يعرض حقول المنتجات النشطة فقط. طلبات الاتصال تذهب إلى `POST /api/bot-callback` بترويسة سرية؛ الخادم يحدد المعدل ويشفّر الاسم/الرقم/المشكلة/رقم الطلب قبل Firestore، ويعرضها للمدير في لوحة الإدارة.
+- أضف `BOT_CALLBACK_SECRET` في Vercel كمتغير Server-only، والسر نفسه في Cloudflare Worker كـSecret باسم `BOT_CALLBACK_SECRET`. لا تستخدم قيمة مكشوفة في Git أو المحادثة.
+- أضف إلى Worker secrets: `WHATSAPP_TOKEN`, `META_APP_SECRET`, `VERIFY_TOKEN`, `PHONE_NUMBER_ID`, `BOT_CALLBACK_SECRET`, `STATE_KEY_SECRET` (قيمة عشوائية قوية بطول 32 حرفًا على الأقل). أضف متغيرات `PRODUCTS_API_URL=https://<نطاق-المتجر>/api/products` و`CALLBACK_API_URL=https://<نطاق-المتجر>/api/bot-callback`، وأنشئ KV namespace باسم `CONV` وحدّث `wrangler.toml` بمعرّفها قبل `wrangler deploy`. حالة المحادثة في KV مشفرة بـAES-GCM لمدة ساعة ومفتاح KV مشتق من `STATE_KEY_SECRET`؛ احتفظ بالسر خارج GitHub.
+- Worker يحد عدد الرسائل الواردة إلى ٣٠ يوميًا لكل رقم كتخفيف أفضل للضغط والاستهلاك؛ تخزين KV ليس قفلًا ذريًا، لذلك هذا حد best-effort وليس سقفًا ماليًا مضمونًا. حد طلبات المكالمات الخادمي هو ٣ طلبات لكل رقم في اليوم. لا تضف سماح كتابة عام لمجموعة `callback_requests` في Firestore Rules؛ الكتابة تتم من API موثوق على الخادم. سجل حد المكالمات في `_botCallbackRateLimits` واحد لكل رقم مجزأ ويُحدّث يوميًا، فلا يحتاج TTL.
+- `WHATSAPP_TOKEN` المؤقت للتجربة قد ينتهي. لا تعتبر ادعاءات «مجاني بالكامل» أو حد الرسائل في أي ملف ضمانًا للفوترة؛ تحقق من الأسعار وحدود حساب Meta وقت الإعداد. لا تضف وسيلة دفع أو تفعّل الرسائل على رقم حقيقي دون موافقتك. رابط واتساب اليدوي الحالي في المتجر يظل كما هو.
+
+النشر يتطلب إعداد أسرار Cloudflare وVercel وKV وMeta أولًا. لا تغيّر إعدادات Vercel للإنتاج أو Firestore/Auth الإنتاجية لمجرد تشغيل الـWorker.
 
 قبل تشغيل endpoint على قاعدة فعلية، اختر مشروع Firestore وتأكد من نوعه وموقعه، وانشر القواعد، وأدخل إعدادات Vercel أعلاه، ثم املأ أسعار ومخزون المنتجات الحقيقية. لا تتوفر بيانات اعتماد Firebase في هذا checkout.
 
@@ -66,4 +78,3 @@
 ## أصل المشروع
 
 الصور التجريبية في المتجر هي صور توضيحية من Pexels؛ لا تمثل مخزونًا مؤكدًا. استبدلها بصور المنتجات وأسعارها المعتمدة قبل البيع.
-

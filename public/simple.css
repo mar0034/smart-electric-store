@@ -468,4 +468,3 @@ body { color: var(--ink); font-family: var(--font); -webkit-font-smoothing: auto
   .footer-main p, .footer-contact, .footer-top { font-size: 11px; }
   .footer-bottom { font-size: 10px; }
 }
-

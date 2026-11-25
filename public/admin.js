@@ -16,6 +16,7 @@ const signoutButton = document.querySelector("#signout");
 let auth;
 let db;
 let stopListeners = [];
+let callbackRefreshTimer;
 
 function escapeText(value) { return String(value ?? ""); }
 function money(value) {
@@ -57,10 +58,11 @@ let orderRenderVersion = 0;
 async function renderOrders(snap) {
   const target = document.querySelector("#orders");
   const renderVersion = ++orderRenderVersion;
-  if (snap.empty) { target.innerHTML = '<p class="empty">مفيش طلبات لحد دلوقتي.</p>'; return; }
   try {
-    const { orders } = await postAdmin("/api/admin-orders", {});
+    const { orders, callbackRequests = [] } = await postAdmin("/api/admin-orders", {});
     if (renderVersion !== orderRenderVersion) return;
+    renderCallbackRequests(callbackRequests);
+    if (!orders.length) { target.innerHTML = '<p class="empty">مفيش طلبات لحد دلوقتي.</p>'; return; }
     target.replaceChildren(...orders.map((order) => {
     const card = document.createElement("article"); card.className = "order-card";
     const top = document.createElement("div"); top.className = "order-top";
@@ -95,6 +97,26 @@ async function renderOrders(snap) {
     dashboardError.textContent = error.message;
   }
 }
+function renderCallbackRequests(requests) {
+  const target = document.querySelector("#callback-requests");
+  if (!target) return;
+  if (!requests.length) { target.innerHTML = '<p class="empty">مفيش طلبات اتصال من واتساب.</p>'; return; }
+  target.replaceChildren(...requests.map((request) => {
+    const card = document.createElement("article"); card.className = "order-card";
+    const contact = request.contact || {};
+    const top = document.createElement("div"); top.className = "order-top";
+    const title = document.createElement("span"); title.className = "order-code"; title.textContent = "طلب اتصال من واتساب";
+    const details = document.createElement("div"); details.className = "order-customer order-meta";
+    const name = document.createElement("b"); name.textContent = escapeText(contact.name || "عميل");
+    const phone = document.createElement("span"); phone.textContent = escapeText(contact.altPhone || contact.phone || "");
+    const when = document.createElement("span"); when.textContent = request.createdAt ? new Date(request.createdAt).toLocaleString("ar-EG") : "";
+    details.append(name, phone, when); top.append(title, details);
+    const problem = document.createElement("p"); problem.className = "order-items"; problem.textContent = escapeText(contact.problem || "لم يذكر تفاصيل.");
+    card.append(top, problem);
+    if (contact.orderNumber) { const order = document.createElement("div"); order.className = "order-meta"; order.textContent = `رقم الطلب: ${escapeText(contact.orderNumber)}`; card.append(order); }
+    return card;
+  }));
+}
 function renderLowStock(snap) {
   const target = document.querySelector("#low-stock");
   const products = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => Number.isSafeInteger(p.stock) && p.stock <= (Number.isSafeInteger(p.lowStockThreshold) ? p.lowStockThreshold : 5));
@@ -115,8 +137,13 @@ function renderLowStock(snap) {
 }
 function startListeners() {
   stopListeners.forEach((stop) => stop()); stopListeners = [];
+  clearInterval(callbackRefreshTimer);
   document.querySelector("#connection").textContent = "متصل — تحديث مباشر";
   stopListeners.push(onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc"), limit(100)), renderOrders, (error) => { dashboardError.textContent = `تعذر تحميل الطلبات: ${error.message}`; }));
+  callbackRefreshTimer = setInterval(async () => {
+    try { const { callbackRequests = [] } = await postAdmin("/api/admin-orders", {}); renderCallbackRequests(callbackRequests); }
+    catch (error) { dashboardError.textContent = error.message; }
+  }, 60_000);
   const [start, end] = localDayRange();
   stopListeners.push(onSnapshot(query(collection(db, "orders"), where("createdAt", ">=", Timestamp.fromDate(start)), where("createdAt", "<", Timestamp.fromDate(end))), (snap) => {
     const valid = snap.docs.map((d) => d.data()).filter((order) => order.status !== "cancelled");

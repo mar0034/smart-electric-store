@@ -1,5 +1,5 @@
 import { requireAdmin, setPrivateHeaders } from "../lib/admin-auth.js";
-import { decodeEncryptionKey, decryptCustomer } from "../lib/order-crypto.js";
+import { decodeEncryptionKey, decryptCustomer, decryptJson } from "../lib/order-crypto.js";
 
 export default async function handler(req, res) {
   setPrivateHeaders(res);
@@ -9,7 +9,10 @@ export default async function handler(req, res) {
   try { key = decodeEncryptionKey(process.env.ORDER_PII_ENCRYPTION_KEY); }
   catch { return res.status(503).json({ error: "تعذر فتح بيانات الطلبات المشفّرة. إعداد الإدارة غير مكتمل." }); }
   try {
-    const snapshot = await admin.db.collection("orders").orderBy("createdAt", "desc").limit(100).get();
+    const [snapshot, callbackSnapshot] = await Promise.all([
+      admin.db.collection("orders").orderBy("createdAt", "desc").limit(100).get(),
+      admin.db.collection("callback_requests").orderBy("createdAt", "desc").limit(100).get(),
+    ]);
     const orders = snapshot.docs.map((doc) => {
       const data = doc.data();
       const customer = data.customerEncrypted ? decryptCustomer(data.customerEncrypted, key) : data.customer || null;
@@ -25,7 +28,16 @@ export default async function handler(req, res) {
         createdAt: data.createdAt?.toDate?.().toISOString?.() || null,
       };
     });
-    return res.status(200).json({ orders });
+    const callbackRequests = callbackSnapshot.docs.map((doc) => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        contact: data.contactEncrypted ? decryptJson(data.contactEncrypted, key) : null,
+        status: data.status || "new",
+        createdAt: data.createdAt?.toDate?.().toISOString?.() || null,
+      };
+    });
+    return res.status(200).json({ orders, callbackRequests });
   } catch {
     return res.status(500).json({ error: "تعذر تحميل تفاصيل الطلبات." });
   }

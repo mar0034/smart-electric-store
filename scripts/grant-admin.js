@@ -15,4 +15,3 @@ const auth = getAuth(getApps()[0]);
 const user = identifier.includes("@") ? await auth.getUserByEmail(identifier) : await auth.getUser(identifier);
 await auth.setCustomUserClaims(user.uid, { ...(user.customClaims || {}), admin: value === "true" });
 console.log("Admin access updated. Ask this user to sign out and sign in again.");
-
