@@ -15,7 +15,7 @@ if (appCheckSiteKey && Object.values(firebaseClientConfig).every(Boolean)) {
   appCheck = initializeAppCheck(firebaseApp, { provider: new ReCaptchaV3Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
 }
 
-const products = [
+const fallbackProducts = [
   { id: "se-101", code: "SE-101", name: "وحدة إضاءة معلّقة مودرن", category: "إضاءة داخلية", price: 1250, kind: "pendant", tone: "sand", badge: "اختيار مميز", photo: "15857173" },
   { id: "se-102", code: "SE-102", name: "أباجورة مكتب مرنة", category: "إضاءة داخلية", price: 680, kind: "desk", tone: "lavender", badge: "عملي", photo: "11577992" },
   { id: "se-103", code: "SE-103", name: "كشاف LED خارجي", category: "أدوات كهربائية", price: 490, kind: "flood", tone: "blue", badge: "للأماكن الخارجية", photo: "34140996" },
@@ -25,6 +25,7 @@ const products = [
   { id: "se-107", code: "SE-107", name: "مشترك كهرباء متعدد", category: "أدوات كهربائية", price: 320, kind: "strip", tone: "gray", badge: "للاستخدام اليومي", photo: "27862195" },
   { id: "se-108", code: "SE-108", name: "سبوت لايت سقفي", category: "إضاءة داخلية", price: 210, kind: "spot", tone: "olive", badge: "إضاءة هادئة", photo: "15029042" }
 ];
+let products = [...fallbackProducts];
 
 const illustrations = {
   pendant: `<svg viewBox="0 0 260 190" aria-hidden="true"><path d="M130 0v50" class="wire"/><path d="M72 54h116l-24 48H96z" class="metal"/><path d="M94 101h72l-14 17h-44z" class="rim"/><path d="M102 119h56l-12 33h-32z" class="light"/><ellipse cx="130" cy="156" rx="58" ry="11" class="glow"/></svg>`,
@@ -42,14 +43,17 @@ const emptyState = document.querySelector("#emptyState");
 const searchInput = document.querySelector("#searchInput");
 const cart = new Map();
 let activeFilter = "الكل";
+let visibleProductLimit = 60;
 let drawerStage = 1;
 let orderConfirmed = false;
 let orderSubmissionId = "";
 const photoUrl = (id, width = 900) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${width}`;
 function productPhoto(product, width = 900) {
-  const imageId = /^\d+$/.test(String(product.photo)) ? product.photo : "29744511";
   const kind = Object.hasOwn(illustrations, product.kind) ? product.kind : "bulb";
-  return `<img src="${photoUrl(imageId, width)}" alt="صورة توضيحية لمنتج ${escapeHtml(product.name)}" loading="lazy" referrerpolicy="no-referrer" data-product-photo data-fallback-kind="${kind}">`;
+  const imageUrl = typeof product.image === "string" && /^https:\/\/(?:images\.pexels\.com\/photos\/\d+\/pexels-photo-\d+\.(?:jpeg|jpg|png|webp)|firebasestorage\.googleapis\.com\/v0\/b\/[A-Za-z0-9._-]+\/o\/products%2F[0-9a-f-]{36}\.(?:webp|jpe?g))(?:[?#]|$)/i.test(product.image) ? product.image : "";
+  if (imageUrl) return `<img src="${escapeHtml(imageUrl)}" alt="صورة المنتج ${escapeHtml(product.name)}" loading="lazy" referrerpolicy="no-referrer" data-product-photo data-fallback-kind="${kind}">`;
+  const imageId = /^\d+$/.test(String(product.photo)) ? product.photo : "";
+  return imageId ? `<img src="${photoUrl(imageId, width)}" alt="صورة توضيحية لمنتج ${escapeHtml(product.name)}" loading="lazy" referrerpolicy="no-referrer" data-product-photo data-fallback-kind="${kind}">` : illustrations[kind];
 }
 document.addEventListener("error", (event) => {
   const image = event.target.closest?.("img[data-product-photo]");
@@ -59,9 +63,10 @@ document.addEventListener("error", (event) => {
 }, true);
 function renderShowcase() {
   const host = document.querySelector("#productShowcase");
+  host.hidden = products.length === 0;
   const cards = [...products, ...products].map((product, index) => {
     const duplicate = index >= products.length;
-    return `<button class="showcase-card" type="button" data-showcase-add="${escapeHtml(product.id)}" aria-label="أضف ${escapeHtml(product.name)} للسلة" aria-hidden="${duplicate}" tabindex="${duplicate ? -1 : 0}"><span class="showcase-image">${productPhoto(product, 360)}</span><span class="showcase-copy"><b>${escapeHtml(product.name)}</b><small>${Number(product.price).toLocaleString("en-US")} ج.م <i>＋</i></small></span></button>`;
+    return `<button class="showcase-card" type="button" data-showcase-add="${escapeHtml(product.id)}" aria-label="أضف ${escapeHtml(product.name)} للسلة" aria-hidden="${duplicate}" tabindex="${duplicate ? -1 : 0}" ${product.inStock === false ? "disabled" : ""}><span class="showcase-image">${productPhoto(product, 360)}</span><span class="showcase-copy"><b>${escapeHtml(product.name)}</b><small>${product.inStock === false ? "غير متوفر حاليًا" : `${Number(product.price).toLocaleString("en-US")} ج.م <i>＋</i>`}</small></span></button>`;
   }).join("");
   host.innerHTML = `<div class="showcase-heading"><div><small>اختيارات سمارت إلكتريك</small><b>لفّة سريعة على المنتجات</b></div><button type="button" id="toggleShowcase" aria-pressed="false">إيقاف الحركة</button></div><div class="showcase-viewport"><div class="showcase-track">${cards}</div></div>`;
   document.querySelector("#toggleShowcase").addEventListener("click", (event) => {
@@ -69,10 +74,65 @@ function renderShowcase() {
     event.currentTarget.setAttribute("aria-pressed", String(paused));
     event.currentTarget.textContent = paused ? "تشغيل الحركة" : "إيقاف الحركة";
   });
-  host.addEventListener("click", (event) => {
+  host.onclick = (event) => {
     const button = event.target.closest("[data-showcase-add]");
     if (button) addToCart(button.dataset.showcaseAdd);
-  });
+  };
+}
+
+function refreshCategoryFilters() {
+  const host = document.querySelector("#filterPills");
+  const all = host.querySelector('[data-filter="الكل"]');
+  const categories = [...new Set(products.map((product) => product.category).filter(Boolean))];
+  host.replaceChildren(all);
+  for (const category of categories) {
+    const button = document.createElement("button");
+    button.className = "filter-pill";
+    button.type = "button";
+    button.dataset.filter = category;
+    button.textContent = ({ "إضاءة داخلية": "إضاءة", "ديكور وإضاءة": "ديكور" })[category] || category;
+    host.append(button);
+  }
+  if (activeFilter !== "الكل" && !categories.includes(activeFilter)) activeFilter = "الكل";
+  host.querySelectorAll(".filter-pill").forEach((button) => button.classList.toggle("active", button.dataset.filter === activeFilter));
+}
+
+async function loadCatalog() {
+  try {
+    const incoming = [];
+    let cursor = "";
+    for (let page = 0; page < 5; page += 1) {
+      const url = new URL("/api/products", window.location.origin);
+      if (cursor) url.searchParams.set("cursor", cursor);
+      const response = await fetch(url, { headers: { Accept: "application/json" } });
+      if (!response.ok) throw new Error("Catalog unavailable");
+      const data = await response.json();
+      if (!Array.isArray(data.products)) throw new Error("Invalid catalog response");
+      incoming.push(...data.products);
+      cursor = typeof data.nextCursor === "string" ? data.nextCursor : "";
+      if (!cursor) break;
+    }
+    const validProducts = incoming.filter((product) => product && /^[A-Za-z0-9_-]{1,128}$/.test(product.id) && typeof product.name === "string" && product.name.length >= 2 && typeof product.category === "string" && Number.isFinite(product.price) && product.price > 0);
+    const validIds = new Set(validProducts.map((product) => product.id));
+    for (const id of cart.keys()) if (!validIds.has(id)) cart.delete(id);
+    products = validProducts.map((product) => ({
+      ...product,
+      code: typeof product.code === "string" ? product.code : product.id,
+      kind: Object.hasOwn(illustrations, product.kind) ? product.kind : "bulb",
+      tone: /^[a-z]+$/.test(product.tone || "") ? product.tone : "gray",
+      badge: typeof product.badge === "string" ? product.badge : "",
+      image: typeof product.image === "string" ? product.image : "",
+      inStock: product.inStock === true,
+    }));
+    visibleProductLimit = 60;
+    refreshCategoryFilters();
+    renderProducts();
+    renderShowcase();
+    updateCart();
+    document.querySelector("#catalogNote").textContent = "المنتجات والأسعار المعروضة من كتالوج سمارت إلكتريك. الصور التوضيحية تظهر عند عدم وجود صورة مرفوعة.";
+  } catch {
+    // Keep the approved illustrated fallback catalog if the public API is not configured yet.
+  }
 }
 
 function renderProducts() {
@@ -82,30 +142,34 @@ function renderProducts() {
     const matchesSearch = !term || `${product.name} ${product.category} ${product.code}`.toLocaleLowerCase("ar").includes(term);
     return matchesFilter && matchesSearch;
   });
-  productGrid.innerHTML = shown.map((product, index) => `
+  productGrid.innerHTML = shown.slice(0, visibleProductLimit).map((product, index) => `
     <article class="product-card" style="--card-delay:${index * 45}ms">
       <div class="product-picture tone-${product.tone}">
-        <span class="product-badge">${escapeHtml(product.badge)}</span>
+        <span class="product-badge">${escapeHtml(product.inStock === false ? "غير متوفر" : product.badge || "")}</span>
         <span class="sku">${escapeHtml(product.code)}</span>
         <div class="product-illustration product-photo">${productPhoto(product)}</div>
       </div>
       <div class="product-info">
         <div class="product-category">${escapeHtml(product.category)}</div>
         <h3>${escapeHtml(product.name)}</h3>
-        <div class="product-bottom"><span class="price">${Number(product.price).toLocaleString("en-US")} <small>ج.م</small></span><button class="add-button" data-add="${escapeHtml(product.id)}" aria-label="أضف ${escapeHtml(product.name)} للسلة"><span>+</span></button></div>
+        <div class="product-bottom"><span class="price">${Number(product.price).toLocaleString("en-US")} <small>ج.م</small></span><button class="add-button" data-add="${escapeHtml(product.id)}" aria-label="أضف ${escapeHtml(product.name)} للسلة" ${product.inStock === false ? "disabled" : ""}><span>${product.inStock === false ? "—" : "+"}</span></button></div>
       </div>
     </article>`).join("");
   emptyState.hidden = shown.length > 0;
+  const showMore = document.querySelector("#showMoreProducts");
+  showMore.hidden = shown.length <= visibleProductLimit;
+  if (!showMore.hidden) showMore.textContent = `عرض ${Math.min(visibleProductLimit, shown.length)} من ${shown.length} — المزيد`;
 }
 
 function setFilter(filter) {
   activeFilter = filter;
+  visibleProductLimit = 60;
   document.querySelectorAll(".filter-pill").forEach((button) => button.classList.toggle("active", button.dataset.filter === filter));
   renderProducts();
 }
 
 function addToCart(id) {
-  if (!products.some((item) => item.id === id)) return;
+  if (!products.some((item) => item.id === id && item.inStock !== false)) return;
   orderConfirmed = false;
   orderSubmissionId = "";
   if (drawerStage !== 1) setDrawerStage(1);
@@ -118,7 +182,7 @@ function addToCart(id) {
 
 function updateCart() {
   const count = [...cart.values()].reduce((sum, qty) => sum + qty, 0);
-  const total = [...cart.entries()].reduce((sum, [id, qty]) => sum + products.find((item) => item.id === id).price * qty, 0);
+  const total = [...cart.entries()].reduce((sum, [id, qty]) => sum + (products.find((item) => item.id === id)?.price || 0) * qty, 0);
   document.querySelector("#cartCount").textContent = count;
   const drawerCount = document.querySelector("#drawerCount");
   if (drawerCount) drawerCount.textContent = `(${count})`;
@@ -127,6 +191,7 @@ function updateCart() {
   document.querySelector("#drawerFoot").hidden = count === 0;
   document.querySelector("#cartItems").innerHTML = [...cart.entries()].map(([id, qty]) => {
     const product = products.find((item) => item.id === id);
+    if (!product) return "";
     return `<div class="cart-item"><div class="cart-thumb tone-${escapeHtml(product.tone)}">${productPhoto(product, 220)}</div><div class="cart-item-info"><span>${escapeHtml(product.category)}</span><b>${escapeHtml(product.name)}</b><small>${Number(product.price).toLocaleString("en-US")} ج.م</small><div class="quantity-control"><button data-qty="${escapeHtml(id)}" data-change="-1" aria-label="قلل الكمية">−</button><span>${qty}</span><button data-qty="${escapeHtml(id)}" data-change="1" aria-label="زود الكمية">+</button></div></div><button class="remove-item" data-remove="${escapeHtml(id)}" aria-label="احذف المنتج">×</button></div>`;
   }).join("");
 }
@@ -179,7 +244,8 @@ document.querySelector("#cartItems").addEventListener("click", (event) => {
   }
   updateCart();
 });
-searchInput.addEventListener("input", renderProducts);
+searchInput.addEventListener("input", () => { visibleProductLimit = 60; renderProducts(); });
+document.querySelector("#showMoreProducts").addEventListener("click", () => { visibleProductLimit += 60; renderProducts(); });
 document.querySelector("#cartTrigger").addEventListener("click", showDrawer);
 document.querySelector("#closeDrawer").addEventListener("click", hideDrawer);
 document.querySelector("#drawerBackdrop").addEventListener("click", hideDrawer);
@@ -340,3 +406,5 @@ document.addEventListener("keydown", (event) => { if (event.key === "Escape") hi
 renderProducts();
 renderShowcase();
 updateCart();
+refreshCategoryFilters();
+loadCatalog();

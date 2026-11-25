@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#14272e">
   <meta name="robots" content="noindex, nofollow, noarchive">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://firebaseinstallations.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://images.pexels.com https://firebasestorage.googleapis.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://firebaseinstallations.googleapis.com https://firebasestorage.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
   <title>إدارة الطلبات | سمارت إلكتريك</title><link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml"><link rel="stylesheet" href="admin.css">
 </head>
 <body>
@@ -18,6 +18,25 @@
     <section id="dashboard" class="hidden" aria-live="polite">
       <div class="welcome"><div><h1>أهلاً بيك</h1><p>تابع طلبات اليوم والمخزون من هنا.</p></div><span id="connection" class="connection">جارٍ الاتصال…</span></div>
       <div class="stats"><article><span>طلبات اليوم</span><strong id="today-count">—</strong></article><article><span>مبيعات اليوم غير الملغاة</span><strong id="today-sales">—</strong></article><article><span>منتجات قاربت على النفاد</span><strong id="low-count">—</strong></article></div>
+      <section class="panel" id="product-management"><div class="section-head"><div><h2>إدارة المنتجات</h2><p>أضف المنتجات وعدّلها أو أخفها من المتجر.</p></div><button class="primary product-add" id="new-product" type="button">إضافة منتج</button></div><p id="storage-notice" class="muted storage-notice"></p>
+        <form id="product-form" class="product-form hidden">
+          <h3 id="product-form-title">منتج جديد</h3>
+          <div class="product-fields">
+            <label>اسم المنتج<input name="name" maxlength="120" minlength="2" autocomplete="off" required></label>
+            <label>كود المنتج<input name="code" maxlength="40" pattern="[A-Za-z0-9_-]+" autocomplete="off" required></label>
+            <label>القسم<input name="category" list="product-categories" maxlength="80" required><datalist id="product-categories"><option value="إضاءة داخلية"><option value="أدوات كهربائية"><option value="سمارت هوم"><option value="ديكور وإضاءة"></datalist></label>
+            <label>السعر بالجنيه<input name="price" type="number" min="0.01" max="10000000" step="0.01" inputmode="decimal" required></label>
+            <label>الكمية المتاحة<input name="stock" type="number" min="0" max="1000000" step="1" inputmode="numeric" required></label>
+            <label class="product-description">الوصف<textarea name="description" maxlength="500" rows="3"></textarea></label>
+            <label class="product-image-field">صورة المنتج (JPEG أو PNG أو WebP، حتى 300 كيلوبايت)<input name="image" type="file" accept="image/jpeg,image/png,image/webp"><img id="product-image-preview" alt="معاينة صورة المنتج" hidden></label>
+            <label class="product-active"><input name="isActive" type="checkbox" checked> ظاهر للعملاء في المتجر</label>
+          </div>
+          <p id="product-form-error" class="error" role="alert"></p>
+          <p id="product-form-status" class="success" role="status"></p>
+          <div class="product-form-actions"><button class="primary" id="save-product" type="submit">حفظ المنتج</button><button class="quiet" id="cancel-product" type="button">إلغاء</button></div>
+        </form>
+        <div id="admin-products" class="product-list"><p class="muted">جارٍ تحميل المنتجات…</p></div>
+      </section>
       <section class="panel"><div class="section-head"><div><h2>تنبيهات المخزون</h2><p>عدّل حد التنبيه لكل منتج.</p></div></div><div id="low-stock" class="low-stock"><p class="muted">جارٍ تحميل المنتجات…</p></div></section>
       <section class="panel"><div class="section-head"><div><h2>الطلبات</h2><p>أحدث 100 طلب. تتحدث القائمة تلقائيًا.</p></div><button class="quiet" id="refresh" type="button">إعادة تحميل</button></div><div id="orders" class="orders"><p class="muted">جارٍ تحميل الطلبات…</p></div></section>
       <section class="panel"><div class="section-head"><div><h2>طلبات الاتصال من واتساب</h2><p>البيانات تظهر للمدير فقط.</p></div></div><div id="callback-requests" class="orders"><p class="muted">جارٍ تحميل طلبات الاتصال…</p></div></section>

@@ -7,7 +7,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "test": "node --test",
-    "check": "node --check api/order.js && node --check api/admin-orders.js && node --check api/bot-callback.js && node --check api/products.js && node --check api/order-status.js && node --check api/product-threshold.js && node --check worker.js && node --check lib/order-intake.js && node --check lib/order-crypto.js && node --check lib/order-rate-limit.js && node --check lib/order-workflow.js && node --check lib/admin-auth.js && node --check public/app.js && node --check public/admin.js && node --check public/customer-validation.js && node --check scripts/grant-admin.js"
+    "check": "node --check api/order.js && node --check api/admin-orders.js && node --check api/admin-products.js && node --check api/bot-callback.js && node --check api/products.js && node --check api/order-status.js && node --check api/product-threshold.js && node --check worker.js && node --check lib/order-intake.js && node --check lib/order-crypto.js && node --check lib/order-rate-limit.js && node --check lib/order-workflow.js && node --check lib/admin-auth.js && node --check lib/product-validation.js && node --check lib/public-rate-limit.js && node --check public/app.js && node --check public/admin.js && node --check public/customer-validation.js && node --check scripts/grant-admin.js"
   },
   "dependencies": {
     "firebase": "^12.6.0",
