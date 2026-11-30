@@ -101,7 +101,8 @@
 .receipt-success h3 { font-size: 16px; margin: 4px 0; }
 .receipt-success p { margin: 0; color: #7f8b85; font-size: 8px; }
 .receipt-paper { border: 1px dashed #ccd5c9; padding: 16px 14px; background: #fffefa; }
-.receipt-brand { display: flex; flex-direction: column; text-align: center; gap: 3px; padding-bottom: 11px; border-bottom: 1px dashed #d6ddd3; }
+.receipt-brand { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; padding-bottom: 11px; border-bottom: 1px dashed #d6ddd3; }
+.receipt-brand img { width: 42px; height: 42px; object-fit: cover; border-radius: 50%; background: var(--ink); margin-bottom: 3px; }
 .receipt-brand b { font-size: 11px; }
 .receipt-brand small { font: 600 7px var(--latin); letter-spacing: .16em; color: #76847e; }
 .receipt-number { display: flex; justify-content: space-between; margin: 10px 0 4px; color: #77837e; font-size: 8px; }
@@ -470,3 +471,4 @@ body { color: var(--ink); font-family: var(--font); -webkit-font-smoothing: auto
   .footer-main p, .footer-contact, .footer-top { font-size: 11px; }
   .footer-bottom { font-size: 10px; }
 }
+

@@ -1,6 +1,6 @@
 # Worklog
 
-Updated: 2026-11-26
+Updated: 2026-11-30
 
 ## Completed
 
@@ -36,4 +36,5 @@ Updated: 2026-11-26
 - 2026-11-25: Reviewed v2 attachments; kept the secure Worker/API design rather than copying the v2 Firestore client writes or fail-open signature check. Added a 30-per-day inbound reply throttle keyed by HMAC phone identifier in KV, and tightened the server-side callback request limit to 3 per day in a Firestore transaction. Documented the KV limit as best-effort and corrected the setup notes about Firebase TTL/billing. `npm test` (23 passing), `npm run check`, and `npm run build` pass. No deploy or GitHub push occurred.
 - 2026-11-26: Reconnected GitHub and verified the private repo `mar0034/smart-electric-store`, open draft PR #2, and remote `fix/mobile-layout` head. Compared the full local tree with the remote branch (13 modified files, 5 additions). Tests passed (`npm test`: 23; `npm run check`; `npm run build`) and the secret-pattern scan had no matches. Pushed the changes as a fast-forward-only commit to `fix/mobile-layout`, verified PR #2 points to that commit, updated its title/body, and kept it open as a draft. No merge or production deploy was performed.
 - 2026-11-26: Implemented Phase 2 product management and pushed it to `fix/mobile-layout` as `f852efd8b68340dfa2a82ecc70dbdf2b47f2f667`; PR #2 remains open and Draft. Added authenticated add/edit/hide API with validated product fields and unique codes, responsive admin editor, public paginated catalog endpoint with 60-second caching and per-instance best-effort rate limiting, and dynamic storefront catalog with the existing filters/search/cards/fallback illustrations plus progressive rendering. Added Firebase Storage upload flow with browser image compression to <=300 KiB, admin-only Storage Rules, and setup notes. `npm test` passed (29), `npm run check` passed, `npm run build` succeeded, API modules imported, and secret-pattern scan had no matches. Vercel reported Success for this commit. No Firebase Storage bucket/rules were deployed or billing changed; image uploads remain gated pending review because Storage requires Blaze.
+- 2026-11-30: Refined the Smart Electric logo asset into a self-contained, cropped, optimized mark so it renders without an external SVG image reference. Reused the mark in the storefront header, welcome note, admin header, favicon, and receipt. Kept the approved colors and layout. `npm test` passed (29), `npm run check` passed, and `npm run build` succeeded; the optimized mark builds to 33.37 kB (25.19 kB gzip).
 
