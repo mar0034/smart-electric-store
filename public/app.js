@@ -371,7 +371,7 @@ document.querySelector("#customerForm").addEventListener("submit", (event) => {
         throw error;
       }
       const savedOrder = result.order;
-      const whatsappNumber = "201147917709";
+      const whatsappNumber = "201150725831";
       const whatsappLines = savedOrder.items.map((item) => `• ${item.code} - ${item.name} × ${item.quantity} = ${Number(item.lineTotal).toLocaleString("en-US")} ج.م`);
       const whatsappText = [
         "طلب جديد من متجر سمارت إلكتريك",
