@@ -16,15 +16,16 @@ if (appCheckSiteKey && Object.values(firebaseClientConfig).every(Boolean)) {
 }
 
 const fallbackProducts = [
-  { id: "demo-led", code: "DEMO-01", name: "لمبة LED موفرة 12 وات", category: "إضاءة LED", price: 45, kind: "bulb", tone: "blue", badge: "بيانات تجريبية", demo: true },
-  { id: "demo-switch", code: "DEMO-02", name: "مفتاح مزدوج", category: "مفاتيح وأفياش", price: 90, kind: "switch", tone: "gray", badge: "بيانات تجريبية", demo: true },
-  { id: "demo-wire", code: "DEMO-03", name: "سلك نحاس 2.5 مم", category: "كابلات وأسلاك", price: 1250, kind: "strip", tone: "blue", badge: "بيانات تجريبية", demo: true },
-  { id: "demo-breaker", code: "DEMO-04", name: "قاطع كهربائي 32 أمبير", category: "قواطع وحماية", price: 180, kind: "flood", tone: "gray", badge: "بيانات تجريبية", demo: true },
-  { id: "demo-tools", code: "DEMO-05", name: "طقم أدوات كهربائية", category: "أدوات كهربائية", price: 390, kind: "desk", tone: "blue", badge: "بيانات تجريبية", demo: true },
-  { id: "demo-fan", code: "DEMO-06", name: "مروحة تهوية منزلية", category: "مراوح وتهوية", price: 720, kind: "spot", tone: "gray", badge: "بيانات تجريبية", demo: true },
-  { id: "demo-charger", code: "DEMO-07", name: "وصلة وشاحن سريع", category: "وصلات وشواحن", price: 65, kind: "wall", tone: "blue", badge: "بيانات تجريبية", demo: true }
+  { id: "demo-led-12w", code: "DEMO-LED-12", name: "لمبة LED موفرة 12 وات إضاءة بيضاء", category: "إضاءة LED", price: 45, salePrice: 45, kind: "bulb", tone: "blue", badge: "تخفيضات", photo: "29744511", inStock: true },
+  { id: "demo-switch-double", code: "DEMO-SW-02", name: "مفتاح مزدوج مع فيشة أرضي موديل ثابت", category: "مفاتيح وأفياش", price: 95, salePrice: 95, kind: "switch", tone: "gray", badge: "تخفيضات", photo: "17828637", inStock: true },
+  { id: "demo-copper-wire", code: "DEMO-CU-25", name: "سلك نحاس 2.5 مم لفة 100 متر", category: "كابلات وأسلاك", price: 1250, salePrice: 1250, kind: "strip", tone: "mint", badge: "تخفيضات", photo: "27862195", inStock: true },
+  { id: "demo-breaker-32a", code: "DEMO-BR-32", name: "قاطع كهربائي 32 أمبير ثنائي القطب", category: "قواطع وحماية", price: 180, salePrice: 180, kind: "flood", tone: "gray", badge: "تخفيضات", photo: "34140996", inStock: true },
+  { id: "demo-tool-kit", code: "DEMO-TOOLS", name: "طقم أدوات كهربائية أساسي", category: "أدوات كهربائية", price: 390, salePrice: 390, kind: "wall", tone: "blue", badge: "اختيار مميز", photo: "8259234", inStock: true },
+  { id: "demo-fan", code: "DEMO-FAN", name: "مروحة تهوية حائط", category: "مراوح وتهوية", price: 720, salePrice: 720, kind: "desk", tone: "mint", badge: "الأكثر طلبًا", photo: "11577992", inStock: true },
+  { id: "demo-socket", code: "DEMO-SOCKET", name: "فيشة كهرباء آمنة", category: "وصلات وشواحن", price: 65, salePrice: 65, kind: "switch", tone: "yellow", badge: "سعر تجريبي", photo: "15029042", inStock: true }
 ];
-let products = [...fallbackProducts];
+const isDevelopment = import.meta.env.DEV;
+let products = isDevelopment ? [...fallbackProducts] : [];
 
 const illustrations = {
   pendant: `<svg viewBox="0 0 260 190" aria-hidden="true"><path d="M130 0v50" class="wire"/><path d="M72 54h116l-24 48H96z" class="metal"/><path d="M94 101h72l-14 17h-44z" class="rim"/><path d="M102 119h56l-12 33h-32z" class="light"/><ellipse cx="130" cy="156" rx="58" ry="11" class="glow"/></svg>`,
@@ -40,6 +41,10 @@ const illustrations = {
 const productGrid = document.querySelector("#productGrid");
 const emptyState = document.querySelector("#emptyState");
 const searchInput = document.querySelector("#searchInput");
+// Keep this empty unless the store confirms free shipping. SHIPPING_FEE=0 means the receipt says "الشحن: بدون رسوم".
+const SHIPPING_NOTICE = "";
+const OFFER_COUNTDOWN_END = "";
+const normalizeArabic = (value) => String(value).toLocaleLowerCase("ar").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 1632));
 const cart = new Map();
 let activeFilter = "الكل";
 let visibleProductLimit = 60;
@@ -65,7 +70,7 @@ function renderShowcase() {
   host.hidden = products.length === 0;
   const cards = [...products, ...products].map((product, index) => {
     const duplicate = index >= products.length;
-    return `<button class="showcase-card" type="button" data-showcase-add="${escapeHtml(product.id)}" aria-label="${product.demo ? "معاينة فقط: " : "أضف "}${escapeHtml(product.name)} للسلة" aria-hidden="${duplicate}" tabindex="${duplicate ? -1 : 0}" ${product.demo || product.inStock === false ? "disabled" : ""}><span class="showcase-image">${productPhoto(product, 360)}</span><span class="showcase-copy"><b>${escapeHtml(product.name)}</b><small>${product.demo ? "معاينة فقط" : product.inStock === false ? "غير متوفر حاليًا" : `${Number(product.price).toLocaleString("en-US")} ج.م <i>＋</i>`}</small></span></button>`;
+    return `<button class="showcase-card" type="button" data-showcase-add="${escapeHtml(product.id)}" aria-label="أضف ${escapeHtml(product.name)} للسلة" aria-hidden="${duplicate}" tabindex="${duplicate ? -1 : 0}" ${product.inStock === false ? "disabled" : ""}><span class="showcase-image">${productPhoto(product, 360)}</span><span class="showcase-copy"><b>${escapeHtml(product.name)}</b><small>${product.inStock === false ? "غير متوفر حاليًا" : `${Number(product.price).toLocaleString("en-US")} ج.م <i>＋</i>`}</small></span></button>`;
   }).join("");
   host.innerHTML = `<div class="showcase-heading"><div><small>اختيارات سمارت إلكتريك</small><b>لفّة سريعة على المنتجات</b></div><button type="button" id="toggleShowcase" aria-pressed="false">إيقاف الحركة</button></div><div class="showcase-viewport"><div class="showcase-track">${cards}</div></div>`;
   document.querySelector("#toggleShowcase").addEventListener("click", (event) => {
@@ -92,24 +97,14 @@ function refreshCategoryFilters() {
     button.textContent = ({ "إضاءة داخلية": "إضاءة", "ديكور وإضاءة": "ديكور" })[category] || category;
     host.append(button);
   }
+  const categoryHost = document.querySelector("#categoryGrid");
+  const icons = ["⌕", "⌁", "⌂", "✦", "⌘", "▦", "◉"];
+  categoryHost.innerHTML = categories.map((category, index) => {
+    const count = products.filter((product) => product.category === category).length;
+    return `<button class="category-card" type="button" data-category="${escapeHtml(category)}"><span class="category-number">${String(count).padStart(2, "0")}</span><span class="category-art" aria-hidden="true">${icons[index % icons.length]}</span><span class="category-info"><b>${escapeHtml(category)}</b><small>اكتشف منتجات القسم ←</small></span><span class="category-arrow" aria-hidden="true">↙</span></button>`;
+  }).join("");
   if (activeFilter !== "الكل" && !categories.includes(activeFilter)) activeFilter = "الكل";
   host.querySelectorAll(".filter-pill").forEach((button) => button.classList.toggle("active", button.dataset.filter === activeFilter));
-
-  const categoryGrid = document.querySelector("#categoryGrid");
-  const categoryIcons = [
-    '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5c-8 0-13 6-13 13 0 6 4 9 7 13h12c3-4 7-7 7-13 0-7-5-13-13-13zM19 36h10m-8 5h6"/></svg>',
-    '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="7" width="24" height="34" rx="5"/><path d="M22 14h4m-2 20v-7"/></svg>',
-    '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 24c8-8 28-8 36 0-8 8-28 8-36 0z"/><circle cx="14" cy="24" r="3"/><circle cx="24" cy="24" r="3"/><circle cx="34" cy="24" r="3"/></svg>',
-    '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="m24 5 16 8v13c0 9-8 14-16 17C16 40 8 35 8 26V13z"/><path d="m17 24 5 5 10-11"/></svg>',
-    '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="m30 7 11 11-6 6-3-3-8 8-5-5 8-8-3-3zM19 27l-9 9 5 5 9-9"/><circle cx="36" cy="11" r="2"/></svg>',
-    '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="3"/><path d="M24 21c-4-9-2-14 2-14 5 0 4 9 0 14zm3 3c9-4 14-2 14 2 0 5-9 4-14 0zm-3 3c4 9 2 14-2 14-5 0-4-9 0-14zm-3-3c-9 4-14 2-14-2 0-5 9-4 14 0z"/></svg>',
-    '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 7v13m14-13v13M12 19h24v5c0 7-5 12-12 12s-12-5-12-12zM24 36v6"/></svg>'
-  ];
-  const categoryColors = ["cat-light", "cat-tools", "cat-smart", "cat-decor"];
-  categoryGrid.innerHTML = categories.map((category, index) => {
-    const count = products.filter((product) => product.category === category).length;
-    return `<button class="category-card ${categoryColors[index % categoryColors.length]}" type="button" data-category="${escapeHtml(category)}"><span class="category-number">${String(index + 1).padStart(2, "0")}</span><span class="category-art">${categoryIcons[index % categoryIcons.length]}</span><span class="category-info"><b>${escapeHtml(category)}</b><small>${count} منتجات</small></span><span class="category-arrow" aria-hidden="true">↙</span></button>`;
-  }).join("");
 }
 
 async function loadCatalog() {
@@ -132,7 +127,6 @@ async function loadCatalog() {
     for (const id of cart.keys()) if (!validIds.has(id)) cart.delete(id);
     products = validProducts.map((product) => ({
       ...product,
-      demo: false,
       code: typeof product.code === "string" ? product.code : product.id,
       kind: Object.hasOwn(illustrations, product.kind) ? product.kind : "bulb",
       tone: /^[a-z]+$/.test(product.tone || "") ? product.tone : "gray",
@@ -146,32 +140,61 @@ async function loadCatalog() {
     renderShowcase();
     updateCart();
     document.querySelector("#catalogNote").textContent = "المنتجات والأسعار المعروضة من كتالوج سمارت إلكتريك. الصور التوضيحية تظهر عند عدم وجود صورة مرفوعة.";
+    renderAnnouncement();
   } catch {
-    document.querySelector("#catalogNote").textContent = "معاينة ببيانات وأسعار وهمية — لا يمكن طلب المنتجات دي. المنتجات الحقيقية هتظهر لما كتالوج المتجر يتصل.";
-    refreshCategoryFilters();
-    renderProducts();
-    renderShowcase();
+    if (!isDevelopment) {
+      products = [];
+      refreshCategoryFilters();
+      renderProducts();
+      renderShowcase();
+      updateCart();
+      document.querySelector("#catalogNote").textContent = "الكتالوج غير متاح حاليًا. جرّب مرة أخرى لاحقًا أو تواصل مع المحل.";
+    }
+  }
+}
+function renderAnnouncement() {
+  const shipping = document.querySelector("#shippingNotice");
+  shipping.textContent = SHIPPING_NOTICE;
+  shipping.hidden = !SHIPPING_NOTICE.trim();
+  const countdown = document.querySelector("#offerCountdown");
+  const end = Date.parse(OFFER_COUNTDOWN_END);
+  countdown.hidden = !Number.isFinite(end) || end <= Date.now();
+  if (!countdown.hidden) {
+    const tick = () => {
+      const left = Math.max(0, end - Date.now());
+      const hours = Math.floor(left / 3600000);
+      const minutes = Math.floor((left % 3600000) / 60000);
+      const seconds = Math.floor((left % 60000) / 1000);
+      countdown.textContent = `ينتهي العرض خلال ${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+      if (!left) countdown.hidden = true;
+    };
+    tick(); setInterval(tick, 1000);
   }
 }
 
 function renderProducts() {
-  const term = searchInput.value.trim().toLocaleLowerCase("ar");
-  const shown = products.filter((product) => {
+  const term = normalizeArabic(searchInput.value.trim());
+  let shown = products.filter((product) => {
     const matchesFilter = activeFilter === "الكل" || product.category === activeFilter;
-    const matchesSearch = !term || `${product.name} ${product.category} ${product.code}`.toLocaleLowerCase("ar").includes(term);
+    const matchesSearch = !term || normalizeArabic(`${product.name} ${product.category} ${product.code}`).includes(term);
     return matchesFilter && matchesSearch;
   });
+  const sort = document.querySelector("#sortProducts")?.value;
+  if (sort === "low") shown = [...shown].sort((a, b) => effectivePrice(a) - effectivePrice(b));
+  if (sort === "high") shown = [...shown].sort((a, b) => effectivePrice(b) - effectivePrice(a));
+  document.querySelector("#resultsCount").textContent = `عرض ${shown.length} منتج`;
   productGrid.innerHTML = shown.slice(0, visibleProductLimit).map((product, index) => `
     <article class="product-card" style="--card-delay:${index * 45}ms">
       <div class="product-picture tone-${product.tone}">
-        <span class="product-badge">${escapeHtml(product.demo ? "معاينة" : product.inStock === false ? "غير متوفر" : product.badge || "")}</span>
+        <span class="product-badge ${Number(product.salePrice) > 0 && Number(product.salePrice) < Number(product.price) ? "discount-badge" : ""}">${escapeHtml(product.inStock === false ? "اتباع" : product.badge || "")}</span>
         <span class="sku">${escapeHtml(product.code)}</span>
         <div class="product-illustration product-photo">${productPhoto(product)}</div>
       </div>
       <div class="product-info">
         <div class="product-category">${escapeHtml(product.category)}</div>
         <h3>${escapeHtml(product.name)}</h3>
-        <div class="product-bottom"><span class="price">${Number(product.price).toLocaleString("en-US")} <small>ج.م</small></span><div class="product-actions"><button class="add-button" data-add="${escapeHtml(product.id)}" aria-label="${product.demo ? "معاينة فقط: " : "أضف "}${escapeHtml(product.name)} للسلة" ${product.demo || product.inStock === false ? "disabled aria-disabled=\"true\"" : ""}>إضافة للسلة</button><button class="buy-button" data-buy="${escapeHtml(product.id)}" ${product.demo || product.inStock === false ? "disabled aria-disabled=\"true\"" : ""}>شراء الآن</button></div></div>
+        <div class="product-prices">${Number(product.salePrice) > 0 && Number(product.salePrice) < Number(product.price) ? `<del>${Number(product.price).toLocaleString("en-US")} ج.م</del>` : ""}<span class="price">${effectivePrice(product).toLocaleString("en-US")} <small>ج.م</small></span></div>
+        <div class="product-actions"><button class="add-product-button" data-add="${escapeHtml(product.id)}" ${product.inStock === false ? "disabled" : ""}>إضافة إلى السلة</button><button class="buy-now-button" data-buy="${escapeHtml(product.id)}" ${product.inStock === false ? "disabled" : ""}>شراء الآن</button></div>
       </div>
     </article>`).join("");
   emptyState.hidden = shown.length > 0;
@@ -179,6 +202,7 @@ function renderProducts() {
   showMore.hidden = shown.length <= visibleProductLimit;
   if (!showMore.hidden) showMore.textContent = `عرض ${Math.min(visibleProductLimit, shown.length)} من ${shown.length} — المزيد`;
 }
+function effectivePrice(product) { return Number(product.salePrice) > 0 && Number(product.salePrice) < Number(product.price) ? Number(product.salePrice) : Number(product.price); }
 
 function setFilter(filter) {
   activeFilter = filter;
@@ -188,7 +212,7 @@ function setFilter(filter) {
 }
 
 function addToCart(id) {
-  if (!products.some((item) => item.id === id && !item.demo && item.inStock !== false)) return false;
+  if (!products.some((item) => item.id === id && item.inStock !== false)) return;
   orderConfirmed = false;
   orderSubmissionId = "";
   if (drawerStage !== 1) setDrawerStage(1);
@@ -197,15 +221,14 @@ function addToCart(id) {
   updateCart();
   const product = products.find((item) => item.id === id);
   showToast(`اتضاف «${product.name}» للسلة`);
-  return true;
 }
 
 function updateCart() {
   const count = [...cart.values()].reduce((sum, qty) => sum + qty, 0);
   const total = [...cart.entries()].reduce((sum, [id, qty]) => sum + (products.find((item) => item.id === id)?.price || 0) * qty, 0);
   document.querySelector("#cartCount").textContent = count;
-  const mobileCartCount = document.querySelector("#mobileCartCount");
-  if (mobileCartCount) mobileCartCount.textContent = count;
+  const mobileCount = document.querySelector("#mobileCartCount");
+  if (mobileCount) mobileCount.textContent = count;
   const drawerCount = document.querySelector("#drawerCount");
   if (drawerCount) drawerCount.textContent = `(${count})`;
   document.querySelector("#subtotalValue").textContent = `${total.toLocaleString("en-US")} ج.م`;
@@ -252,14 +275,15 @@ document.querySelector("#categoryGrid").addEventListener("click", (event) => {
   document.querySelector("#products").scrollIntoView({ behavior: "smooth" });
 });
 productGrid.addEventListener("click", (event) => {
-  const buyButton = event.target.closest("[data-buy]");
-  if (buyButton) {
-    if (addToCart(buyButton.dataset.buy)) showDrawer();
-    return;
-  }
   const addButton = event.target.closest("[data-add]");
   if (addButton) addToCart(addButton.dataset.add);
+  const buyButton = event.target.closest("[data-buy]");
+  if (buyButton) {
+    addToCart(buyButton.dataset.buy);
+    showDrawer();
+  }
 });
+document.querySelector("#sortProducts").addEventListener("change", renderProducts);
 document.querySelector("#cartItems").addEventListener("click", (event) => {
   const removeButton = event.target.closest("[data-remove]");
   if (removeButton) cart.delete(removeButton.dataset.remove);
@@ -274,7 +298,6 @@ document.querySelector("#cartItems").addEventListener("click", (event) => {
 searchInput.addEventListener("input", () => { visibleProductLimit = 60; renderProducts(); });
 document.querySelector("#showMoreProducts").addEventListener("click", () => { visibleProductLimit += 60; renderProducts(); });
 document.querySelector("#cartTrigger").addEventListener("click", showDrawer);
-document.querySelector(".mobile-cart-trigger").addEventListener("click", showDrawer);
 document.querySelector("#closeDrawer").addEventListener("click", hideDrawer);
 document.querySelector("#drawerBackdrop").addEventListener("click", hideDrawer);
 document.querySelector("#continueShopping").addEventListener("click", hideDrawer);
@@ -371,7 +394,7 @@ document.querySelector("#customerForm").addEventListener("submit", (event) => {
         throw error;
       }
       const savedOrder = result.order;
-      const whatsappNumber = "201150725831";
+      const whatsappNumber = "201147917709";
       const whatsappLines = savedOrder.items.map((item) => `• ${item.code} - ${item.name} × ${item.quantity} = ${Number(item.lineTotal).toLocaleString("en-US")} ج.م`);
       const whatsappText = [
         "طلب جديد من متجر سمارت إلكتريك",
@@ -385,12 +408,13 @@ document.querySelector("#customerForm").addEventListener("submit", (event) => {
       ].join("\n");
       const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappText)}`;
       document.querySelector("#receiptPanel").innerHTML = `
-        <div class="receipt-success"><span>✓</span><small>تم تسجيل طلبك</small><h3>أهلًا يا ${escapeHtml(name.split(/\s+/)[0])}</h3><p>احتفظ برقم الطلب أو خد Screenshot للإيصال.</p></div>
+        <div class="receipt-success"><span>✓</span><small>تم تسجيل طلبك</small><h3>أهلًا يا ${escapeHtml(name.split(/\s+/)[0])}</h3><p>احتفظ بالإيصال على موبايلك أو خدله Screenshot.</p></div>
         <div class="receipt-paper"><div class="receipt-brand"><img src="assets/logo-mark.svg" alt="شعار سمارت إلكتريك"><b>سمارت إلكتريك</b><small>SMART ELECTRIC</small></div><div class="receipt-number"><span>رقم الطلب</span><b>${escapeHtml(savedOrder.orderCode)}</b></div>
         ${savedOrder.items.map((item) => `<div class="receipt-line"><span><b>${escapeHtml(item.code)}</b> · ${escapeHtml(item.name)} <small>× ${Number(item.quantity)}</small></span><strong>${Number(item.lineTotal).toLocaleString("en-US")} ج.م</strong></div>`).join("")}
         <div class="receipt-total"><span>المبلغ المطلوب من المندوب</span><b>${Number(savedOrder.total).toLocaleString("en-US")} ج.م</b></div><div class="receipt-cash">الدفع كاش عند الاستلام</div></div>
         <p class="prototype-disclaimer" role="status">تم تسجيل الطلب في لوحة المحل. اضغط الزر لفتح واتساب، ثم اضغط إرسال لإبلاغ المحل وتأكيد التجهيز.</p>
-        <a class="button button-lime receipt-done" href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noopener noreferrer">إرسال الطلب على واتساب</a>
+        <div class="receipt-actions"><button class="button button-lime" id="downloadReceipt" type="button">تحميل الإيصال</button><button class="button button-dark" id="printReceipt" type="button">طباعة / حفظ PDF</button></div>
+        <a class="button receipt-whatsapp" href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noopener noreferrer">إرسال الطلب على واتساب</a>
         <button class="button button-dark receipt-done" id="receiptDone">تمام</button>`;
       cart.clear();
       updateCart();
@@ -399,6 +423,37 @@ document.querySelector("#customerForm").addEventListener("submit", (event) => {
       reviewPanel.replaceChildren();
       orderSubmissionId = "";
       document.querySelector("#receiptDone").addEventListener("click", hideDrawer);
+      document.querySelector("#printReceipt").addEventListener("click", () => window.print());
+      document.querySelector("#downloadReceipt").addEventListener("click", async () => {
+        const receipt = document.querySelector(".receipt-paper");
+        const text = receipt.innerText;
+        const escaped = (value) => value.replace(/[&<>\"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
+        const lines = text.split("\n").map((line, index) => `<text x="540" y="${100 + index * 42}" text-anchor="end" class="line">${escaped(line)}</text>`).join("");
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="${Math.max(540, 150 + text.split("\n").length * 42)}" viewBox="0 0 600 ${Math.max(540, 150 + text.split("\n").length * 42)}"><rect width="100%" height="100%" fill="#fffefa"/><rect x="20" y="20" width="560" height="calc(100% - 40px)" rx="12" fill="none" stroke="#ccd5c9" stroke-width="2"/><text x="300" y="65" text-anchor="middle" class="brand">سمارت إلكتريك · SMART ELECTRIC</text>${lines}<style>.brand{font:700 23px sans-serif;fill:#14272e}.line{font:18px sans-serif;fill:#14272e;direction:rtl;unicode-bidi:plaintext}</style></svg>`;
+        const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+        const svgUrl = URL.createObjectURL(svgBlob);
+        const image = new Image();
+        image.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = 1200;
+          canvas.height = Math.round(image.height * 2);
+          const context = canvas.getContext("2d");
+          context.scale(2, 2);
+          context.drawImage(image, 0, 0);
+          URL.revokeObjectURL(svgUrl);
+          canvas.toBlob((blob) => {
+            if (!blob) return showToast("تعذر تحميل الإيصال. استخدم الطباعة أو خد Screenshot.");
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `smart-electric-${savedOrder.orderCode}.png`;
+            link.click();
+            URL.revokeObjectURL(url);
+          }, "image/png");
+        };
+        image.onerror = () => { URL.revokeObjectURL(svgUrl); showToast("تعذر تحميل الإيصال. استخدم الطباعة أو خد Screenshot."); };
+        image.src = svgUrl;
+      });
     } catch (error) {
       orderConfirmed = false;
       confirmButton.disabled = false;
@@ -428,6 +483,12 @@ function escapeHtml(value) {
 }
 document.querySelector("#nextProducts").addEventListener("click", () => document.querySelector("#productGrid").scrollIntoView({ behavior: "smooth", block: "center" }));
 document.querySelector("#mobileMenu").addEventListener("click", () => document.querySelector(".main-nav").classList.toggle("mobile-open"));
+document.querySelector("#mobileCart").addEventListener("click", () => document.querySelector("#cartTrigger").click());
+document.querySelector("#mobileSearch").addEventListener("click", () => {
+  document.querySelector("#products").scrollIntoView({ behavior: "smooth" });
+  searchInput.focus({ preventScroll: true });
+  searchInput.closest(".search-box").classList.add("search-active");
+});
 document.querySelectorAll(".main-nav a").forEach((link) => link.addEventListener("click", () => document.querySelector(".main-nav").classList.remove("mobile-open")));
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") hideDrawer(); });
 
@@ -436,4 +497,3 @@ renderShowcase();
 updateCart();
 refreshCategoryFilters();
 loadCatalog();
-
