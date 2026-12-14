@@ -1,0 +1,22 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+
+    match /products/{fileName} {
+      // Catalog images are public; only a claimed store admin may add, replace, or remove them.
+      allow read: if true;
+      allow write: if isAdmin() && (
+        request.resource == null ||
+        (request.resource.size > 0 && request.resource.size <= 300 * 1024 &&
+         request.resource.contentType in ['image/jpeg', 'image/png', 'image/webp'])
+      );
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

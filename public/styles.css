@@ -65,7 +65,7 @@ h1 em, h2 em { color: var(--lime); font-style: normal; }
 .text-link span { color: var(--lime); font-size: 14px; }
 .hero-note { display: flex; align-items: center; gap: 10px; margin-top: 44px; color: #7d8d8d; font-size: 8px; line-height: 1.8; }
 .hero-note b { color: #d4dcd8; font-weight: 500; }
-.mini-logo { width: 31px; height: 31px; display: grid; place-items: center; border: 1px solid #557078; color: var(--lime); border-radius: 50%; font: 700 10px var(--latin); }
+.mini-logo { width: 31px; height: 31px; display: block; flex: none; border-radius: 50%; object-fit: cover; background: var(--ink); }
 .hero-visual { position: relative; min-height: 495px; overflow: hidden; background: radial-gradient(ellipse at 53% 48%, #385158 0%, #203940 42%, #172d34 73%); }
 .hero-visual::before { content: ""; position: absolute; inset: 0; opacity: .18; background-image: linear-gradient(90deg, transparent 49.8%, rgba(255,255,255,.16) 50%, transparent 50.2%), linear-gradient(0deg, transparent 49.8%, rgba(255,255,255,.12) 50%, transparent 50.2%); background-size: 72px 72px; mask-image: linear-gradient(130deg, transparent, black 42%, transparent 90%); }
 .hero-orbit { position: absolute; border: 1px solid rgba(217,197,145,.24); border-radius: 50%; transform: rotate(-30deg); }
@@ -369,3 +369,4 @@ h1 em, h2 em { color: var(--lime); font-style: normal; }
   .footer-top { grid-column: 2; grid-row: 2; justify-self: end; }
   .footer-bottom { min-height: 40px; font-size: 7px; gap: 7px; }
 }
+
