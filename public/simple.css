@@ -654,6 +654,8 @@ body { background: #fff; color: var(--ink); padding-bottom: 0; }
 .account-submit:disabled { opacity: .65; cursor: wait; }
 .account-signout, .account-guest { width: 100%; min-height: 42px; margin-top: 10px; border: 0; background: transparent; color: #52637c; font: 13px var(--font); cursor: pointer; }
 .account-signout:not([hidden]) { color: #9e4141; }
+.account-guest[href]:not([hidden]) { display: block; text-align: center; text-decoration: none; padding: 12px; border-radius: 12px; background: #eef2f8; color: #152d4d; font-weight: 700; }
+.account-history{margin-top:16px;border-top:1px solid #e2e7ef;padding-top:14px}.account-history h3{margin:0 0 10px;font-size:17px}.account-orders{display:grid;gap:9px;max-height:38vh;overflow:auto}.account-orders>p{font-size:13px;line-height:1.6;color:#687579}.account-order{display:grid;grid-template-columns:1fr auto;gap:5px 10px;padding:12px;border:1px solid #e2e7ef;border-radius:12px;background:#f8f9fc;font-size:13px}.account-order small:last-child,.account-order small:nth-child(5){grid-column:1/-1;color:#687579;line-height:1.5}.account-order strong{color:#152d4d}
 .cart-load-note { margin: 20px 14px; padding: 14px; border-radius: 12px; background: #f2f5fa; color: #5f6f85; font-size: 13px; line-height: 1.7; }
 @media (max-width: 1050px) {
   .category-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }

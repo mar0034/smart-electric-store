@@ -115,13 +115,13 @@
     </section>
 
     <section class="store-info wrap" id="storeInfo">
-      <div class="store-copy"><div class="eyebrow dark"><span></span> زورنا في طنطا</div><h2>موجودين <em>قريب منك.</em></h2><p>شارع هداية مع شارع طه الحكيم، بجوار التأمينات، طنطا.</p><a class="subtle-link" target="_blank" rel="noopener" href="https://maps.google.com/?q=شارع+هداية+شارع+طه+الحكيم+طنطا">افتح الموقع على الخريطة <span>↗</span></a></div>
-      <a class="map-card location-card" target="_blank" rel="noopener noreferrer" href="https://maps.google.com/?q=شارع+هداية+شارع+طه+الحكيم+طنطا"><span class="location-card-icon" aria-hidden="true">⌖</span><span><b>سمارت إلكتريك — طنطا</b><small>شارع هداية مع شارع طه الحكيم، بجوار التأمينات</small></span><strong>افتح الاتجاهات ←</strong></a>
+      <div class="store-copy"><div class="eyebrow dark"><span></span> زورنا في طنطا</div><h2>موجودين <em>قريب منك.</em></h2><p>شارع هداية مع شارع طه الحكيم، بجوار التأمينات، طنطا.</p><a class="subtle-link" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query=شارع+هداية+مع+شارع+طه+الحكيم+بجوار+التأمينات+طنطا">افتح الموقع على الخريطة <span>↗</span></a><a class="subtle-link" target="_blank" rel="noopener noreferrer" href="https://www.facebook.com/share/151XGPBS1co/">تابع صفحتنا على فيسبوك <span>↗</span></a></div>
+      <a class="map-card location-card" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query=شارع+هداية+مع+شارع+طه+الحكيم+بجوار+التأمينات+طنطا"><span class="location-card-icon" aria-hidden="true">⌖</span><span><b>سمارت إلكتريك — طنطا</b><small>شارع هداية مع شارع طه الحكيم، بجوار التأمينات</small></span><strong>افتح الاتجاهات ←</strong></a>
     </section>
   </main>
 
   <footer class="site-footer">
-    <div class="wrap footer-main"><a class="brand footer-brand" href="#top"><img class="brand-mark" src="assets/logo-mark.svg" alt=""><span class="brand-copy"><strong>سمارت إلكتريك</strong><small>SMART ELECTRIC</small></span></a><p>إضاءة وأدوات كهربائية<br>من طنطا لكل بيت.</p><div class="footer-contact"><span>واتساب الشكاوى والاستفسارات</span><a href="https://wa.me/201150725831" target="_blank" rel="noopener noreferrer">+20 11 5072 5831</a></div><a class="footer-top" href="#top">الرجوع للأعلى ↑</a></div>
+    <div class="wrap footer-main"><a class="brand footer-brand" href="#top"><img class="brand-mark" src="assets/logo-mark.svg" alt=""><span class="brand-copy"><strong>سمارت إلكتريك</strong><small>SMART ELECTRIC</small></span></a><p>إضاءة وأدوات كهربائية<br>من طنطا لكل بيت.</p><div class="footer-contact"><span>واتساب الشكاوى والاستفسارات</span><a href="https://wa.me/201150725831" target="_blank" rel="noopener noreferrer">+20 11 5072 5831</a><a href="https://www.facebook.com/share/151XGPBS1co/" target="_blank" rel="noopener noreferrer">صفحتنا على فيسبوك</a></div><a class="footer-top" href="#top">الرجوع للأعلى ↑</a></div>
     <div class="wrap footer-bottom"><span>© 2026 سمارت إلكتريك</span><span>سمارت إلكتريك — طنطا</span><span>صُنع باهتمام <b>✦</b></span></div>
   </footer>
 
@@ -140,6 +140,7 @@
     <form method="dialog" class="account-dialog-head"><div><small>حساب اختياري</small><h2 id="accountTitle">أهلاً بيك</h2></div><button class="close-drawer" aria-label="إغلاق">×</button></form>
     <div class="account-tabs" role="tablist" aria-label="الدخول أو إنشاء حساب"><button type="button" class="active" id="loginTab" role="tab" aria-selected="true">تسجيل الدخول</button><button type="button" id="registerTab" role="tab" aria-selected="false">حساب جديد</button></div>
     <p id="accountMessage" class="account-message" role="status" aria-live="polite">تقدر تطلب كضيف عادي من غير تسجيل.</p>
+    <section id="accountHistory" class="account-history" hidden><h3>فواتيري وطلباتي</h3><div id="accountOrders" class="account-orders"><p>جارٍ تحميل الفواتير…</p></div></section>
     <form id="accountForm" class="account-form">
       <label id="accountNameLabel" hidden>الاسم الكامل<input name="accountName" autocomplete="name" maxlength="80" placeholder="مثال: أحمد محمد"></label>
       <label>البريد الإلكتروني<input name="email" type="email" required autocomplete="email" maxlength="254" placeholder="name@example.com"></label>
@@ -147,6 +148,7 @@
       <button class="button button-dark account-submit" type="submit">تسجيل الدخول</button>
     </form>
     <button type="button" id="accountSignOut" class="account-signout" hidden>تسجيل الخروج</button>
+    <a id="accountAdminLink" class="account-guest" href="/admin.html" hidden>لوحة إدارة المتجر</a>
     <button type="button" id="guestCheckout" class="account-guest">متابعة التسوق كضيف</button>
   </dialog>
   <div class="drawer-backdrop" id="drawerBackdrop"></div>

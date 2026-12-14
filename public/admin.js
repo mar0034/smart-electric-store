@@ -20,6 +20,7 @@ let db;
 let storage;
 let stopListeners = [];
 let callbackRefreshTimer;
+let currentRole = "customer";
 
 function escapeText(value) { return String(value ?? ""); }
 function money(value) {
@@ -70,14 +71,19 @@ async function renderOrders(snap) {
     const card = document.createElement("article"); card.className = "order-card";
     const top = document.createElement("div"); top.className = "order-top";
     const code = document.createElement("span"); code.className = "order-code"; code.textContent = `طلب ${escapeText(order.orderCode || order.id)}`;
+    const invoiceNumber = document.createElement("span"); invoiceNumber.className = "order-meta"; invoiceNumber.textContent = `الفاتورة: ${escapeText(order.invoiceNo || "طلب قديم")}`;
     const customer = document.createElement("div"); customer.className = "order-customer order-meta";
     const customerName = document.createElement("b"); customerName.textContent = escapeText(order.customer?.name || "بيانات العميل غير متاحة");
     const customerPhone = document.createElement("span"); customerPhone.textContent = escapeText(order.customer?.phone || "");
     const customerAddress = document.createElement("span"); customerAddress.textContent = escapeText(order.customer?.address || "");
     customer.append(customerName, customerPhone, customerAddress);
-    top.append(code, customer);
+    const identity = document.createElement("div"); identity.className = "order-identity"; identity.append(code, invoiceNumber);
+    top.append(identity, customer);
     const items = document.createElement("p"); items.className = "order-items";
     items.textContent = Array.isArray(order.items) ? order.items.map((item) => `${escapeText(item.code || item.productId)} · ${escapeText(item.name || item.productId)} × ${Number(item.quantity) || 0} — ${money(item.lineTotal)}`).join("\n") : "لا توجد تفاصيل منتجات";
+    const timeline = document.createElement("p"); timeline.className = "order-timeline order-meta";
+    const timeLabel = (label, value) => `${label}: ${value ? new Date(value).toLocaleString("ar-EG") : "—"}`;
+    timeline.textContent = [timeLabel("وقت الطلب", order.createdAt), timeLabel("وقت التأكيد", order.confirmedAt), timeLabel("وقت الخروج", order.shippedAt), timeLabel("وقت التسليم", order.deliveredAt)].join(" · ");
     const bottom = document.createElement("div"); bottom.className = "order-bottom";
     const total = document.createElement("strong"); total.className = "order-total"; total.textContent = money(order.total);
     const noticeLabels = { customer_action_required: "في انتظار إرسال العميل على واتساب" };
@@ -88,17 +94,113 @@ async function renderOrders(snap) {
     select.value = labels[order.status] ? order.status : "new";
     const oldStatus = select.value;
     select.addEventListener("change", async () => {
+      let reason = "";
+      if (select.value === "cancelled") {
+        reason = window.prompt("اكتب سبب إلغاء الطلب:") || "";
+        if (reason.trim().length < 3) { dashboardError.textContent = "ألغيت تغيير الحالة. سبب الإلغاء مطلوب."; select.value = oldStatus; return; }
+      }
       select.disabled = true; dashboardError.textContent = "";
-      try { await postAdmin("/api/order-status", { orderId: order.id, status: select.value }); }
+      try { await postAdmin("/api/order-status", { orderId: order.id, status: select.value, reason }); }
       catch (error) { dashboardError.textContent = error.message; select.value = oldStatus; }
       finally { select.disabled = false; }
     });
-    bottom.append(total, notice, select); card.append(top, items, bottom); return card;
+    bottom.append(total, notice, select);
+    if (order.cancellationReason) { const cancellation = document.createElement("p"); cancellation.className = "order-meta"; cancellation.textContent = `سبب الإلغاء: ${order.cancellationReason}`; card.append(cancellation); }
+    const pointsForm = document.createElement("form"); pointsForm.className = "invoice-points";
+    const pointsTitle = document.createElement("b"); pointsTitle.textContent = "النقاط لهذه الفاتورة (تحديد يدوي)";
+    const pointsInputLabel = document.createElement("label"); pointsInputLabel.textContent = "عدد النقاط";
+    const pointsInput = document.createElement("input"); pointsInput.name = "pointsAwarded"; pointsInput.type = "number"; pointsInput.min = "0"; pointsInput.max = "1000000"; pointsInput.step = "1"; pointsInput.required = true; pointsInput.value = String(order.pointsAwarded || 0); pointsInput.inputMode = "numeric";
+    pointsInputLabel.append(pointsInput);
+    const valueLabel = document.createElement("label"); valueLabel.textContent = "قيمتها بالجنيه";
+    const valueInput = document.createElement("input"); valueInput.name = "pointsValueEgp"; valueInput.type = "number"; valueInput.min = "0"; valueInput.max = "10000000"; valueInput.step = "0.01"; valueInput.required = true; valueInput.value = String(order.pointsValueEgp || 0); valueInput.inputMode = "decimal";
+    valueLabel.append(valueInput);
+    const reasonLabel = document.createElement("label"); reasonLabel.textContent = "سبب التعديل";
+    const reasonInput = document.createElement("input"); reasonInput.name = "reason"; reasonInput.minLength = 3; reasonInput.maxLength = 240; reasonInput.required = true; reasonInput.value = order.pointsReason || ""; reasonInput.placeholder = "سبب تسجيل أو تعديل النقاط";
+    reasonLabel.append(reasonInput);
+    const pointsSave = document.createElement("button"); pointsSave.type = "submit"; pointsSave.className = "quiet"; pointsSave.textContent = "حفظ النقاط";
+    pointsForm.append(pointsTitle, pointsInputLabel, valueLabel, reasonLabel, pointsSave);
+    pointsForm.addEventListener("submit", async (event) => {
+      event.preventDefault(); pointsSave.disabled = true;
+      try {
+        await postAdmin("/api/admin-invoice", { action: "setPoints", orderId: order.id, pointsAwarded: Number(pointsInput.value), pointsValueEgp: Number(valueInput.value), reason: reasonInput.value.trim() });
+        dashboardError.textContent = "تم حفظ النقاط وسجل التعديل.";
+      } catch (error) { dashboardError.textContent = error.message; }
+      finally { pointsSave.disabled = false; }
+    });
+    card.append(top, items, timeline, bottom, pointsForm); return card;
     }));
   } catch (error) {
     if (renderVersion !== orderRenderVersion) return;
     dashboardError.textContent = error.message;
   }
+}
+
+async function loadUsers() {
+  const list = document.querySelector("#users");
+  const error = document.querySelector("#user-management-error");
+  if (!list) return;
+  error.textContent = "";
+  try {
+    const { users, truncated } = await postAdmin("/api/admin-users", { action: "list" });
+    const cards = users.map((user) => {
+      const row = document.createElement("article"); row.className = "user-row";
+      const details = document.createElement("div"); details.className = "user-details";
+      const name = document.createElement("b"); name.textContent = user.displayName || "حساب بلا اسم";
+      const email = document.createElement("span"); email.textContent = user.email;
+      const activity = document.createElement("small"); activity.textContent = user.lastSignInAt ? `آخر دخول: ${new Date(user.lastSignInAt).toLocaleString("ar-EG")}` : "لم يسجل الدخول بعد";
+      details.append(name, email, activity);
+      const controls = document.createElement("div"); controls.className = "user-controls";
+      const role = document.createElement("select"); role.setAttribute("aria-label", `صلاحية ${user.email}`);
+      for (const [value, label] of [["customer", "عميل"], ["admin", "أدمن"], ["superadmin", "سوبر أدمن"]]) { const option = document.createElement("option"); option.value = value; option.textContent = label; role.append(option); }
+      role.value = user.role;
+      role.addEventListener("change", async () => {
+        role.disabled = true;
+        try { await postAdmin("/api/admin-users", { action: "setRole", uid: user.uid, role: role.value }); }
+        catch (err) { error.textContent = err.message; role.value = user.role; }
+        finally { role.disabled = false; }
+      });
+      const disable = document.createElement("button"); disable.type = "button"; disable.className = "quiet"; disable.textContent = user.disabled ? "إعادة تفعيل" : "إيقاف الحساب";
+      disable.addEventListener("click", async () => {
+        disable.disabled = true;
+        try { await postAdmin("/api/admin-users", { action: "setDisabled", uid: user.uid, disabled: !user.disabled }); await loadUsers(); }
+        catch (err) { error.textContent = err.message; }
+        finally { disable.disabled = false; }
+      });
+      controls.append(role, disable); row.append(details, controls);
+      if (user.disabled) row.classList.add("user-disabled");
+      return row;
+    });
+    if (truncated) { const note = document.createElement("p"); note.className = "muted"; note.textContent = "تُعرض أول 1000 حساب فقط."; cards.push(note); }
+    list.replaceChildren(...cards);
+    if (!users.length) list.innerHTML = '<p class="empty">لا توجد حسابات.</p>';
+  } catch (err) { error.textContent = err.message; }
+}
+
+function setupUserManagement() {
+  const panel = document.querySelector("#user-management");
+  if (!panel || panel.dataset.initialized === "true") return;
+  panel.dataset.initialized = "true";
+  panel.classList.remove("hidden");
+  document.querySelector("#refresh-users").addEventListener("click", loadUsers);
+  document.querySelector("#invite-user-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const result = document.querySelector("#invite-user-result");
+    const error = document.querySelector("#user-management-error");
+    result.replaceChildren(); error.textContent = "";
+    const button = form.querySelector("button[type=submit]"); button.disabled = true;
+    try {
+      const response = await postAdmin("/api/admin-users", { action: "invite", displayName: form.elements.displayName.value, email: form.elements.email.value });
+      const text = document.createElement("span"); text.textContent = "اتعمل الحساب. رابط إعداد كلمة المرور: ";
+      const link = document.createElement("a"); link.textContent = "فتح الرابط";
+      const safeUrl = new URL(response.passwordSetupLink);
+      if (safeUrl.protocol !== "https:") throw new Error("رابط إعداد كلمة المرور غير صالح.");
+      link.href = safeUrl.href; link.target = "_blank"; link.rel = "noopener noreferrer";
+      result.append(text, link); form.reset(); await loadUsers();
+    } catch (err) { error.textContent = err.message; }
+    finally { button.disabled = false; }
+  });
+  loadUsers();
 }
 function renderCallbackRequests(requests) {
   const target = document.querySelector("#callback-requests");
@@ -345,8 +447,10 @@ if (Object.entries(config).some(([key, value]) => key !== "storageBucket" && !va
     if (!user) { showLogin(); return; }
     try {
       const token = await user.getIdTokenResult(true);
-      if (token.claims.admin !== true) { await signOut(auth); showLogin(); loginError.textContent = "هذا الحساب غير مفعّل كمدير للمتجر."; return; }
+      currentRole = token.claims.role === "superadmin" ? "superadmin" : token.claims.role === "admin" || token.claims.admin === true ? "admin" : "customer";
+      if (currentRole === "customer") { await signOut(auth); showLogin(); loginError.textContent = "هذا الحساب غير مفعّل كمدير للمتجر."; return; }
       showDashboard(); startListeners();
+      if (currentRole === "superadmin") setupUserManagement();
     } catch { showLogin(); loginError.textContent = "تعذر التحقق من صلاحية الحساب."; }
   });
   signoutButton.addEventListener("click", () => signOut(auth));

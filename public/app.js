@@ -331,20 +331,52 @@ document.querySelector("#accountSignOut").addEventListener("click", async () => 
   try { await signOut(firebaseAuth); accountMessage.textContent = "تم تسجيل الخروج."; }
   catch { accountMessage.textContent = "تعذر تسجيل الخروج. حاول مرة أخرى."; }
 });
+async function loadAccountOrders(user) {
+  const section = document.querySelector("#accountHistory");
+  const target = document.querySelector("#accountOrders");
+  section.hidden = !user;
+  if (!user) return;
+  target.textContent = "جارٍ تحميل الفواتير…";
+  try {
+    const response = await fetch("/api/account-orders", { method: "POST", headers: { Authorization: `Bearer ${await user.getIdToken()}`, "Content-Type": "application/json" }, body: "{}", cache: "no-store" });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || "تعذر تحميل الفواتير.");
+    if (!body.orders?.length) { target.textContent = "مفيش فواتير مرتبطة بالحساب حتى الآن. الطلبات السابقة كضيف لا تُربط تلقائيًا بالحساب."; return; }
+    const labels = { new: "جديد", confirmed: "تم التأكيد", out_for_delivery: "خرج للتوصيل", delivered: "تم التسليم", cancelled: "ملغي" };
+    target.replaceChildren(...body.orders.map((order) => {
+      const article = document.createElement("article"); article.className = "account-order";
+      const number = document.createElement("b"); number.textContent = order.invoiceNo || order.orderCode;
+      const date = document.createElement("small"); date.textContent = order.createdAt ? new Date(order.createdAt).toLocaleString("ar-EG") : "";
+      const state = document.createElement("span"); state.textContent = labels[order.status] || "حالة غير معروفة";
+      const total = document.createElement("strong"); total.textContent = `${new Intl.NumberFormat("ar-EG").format(Number(order.total) || 0)} ج.م`;
+      const items = document.createElement("small"); items.textContent = (order.items || []).map((item) => `${item.name || item.code} × ${Number(item.quantity) || 0}`).join("، ");
+      article.append(number, date, state, total, items);
+      if (order.deliveredAt) { const delivered = document.createElement("small"); delivered.textContent = `تم التسليم: ${new Date(order.deliveredAt).toLocaleString("ar-EG")}`; article.append(delivered); }
+      if (order.pointsAwarded) { const points = document.createElement("small"); points.textContent = `نقاط هذه الفاتورة: ${order.pointsAwarded} · القيمة المسجلة: ${new Intl.NumberFormat("ar-EG").format(Number(order.pointsValueEgp) || 0)} ج.م`; article.append(points); }
+      return article;
+    }));
+  } catch (error) { target.textContent = error.message; }
+}
 const syncAccountState = (user) => {
   const trigger = document.querySelector("#accountTrigger");
   const signOutButton = document.querySelector("#accountSignOut");
+  const adminLink = document.querySelector("#accountAdminLink");
   trigger.textContent = user?.displayName ? user.displayName.split(/\s+/)[0] : user ? "حسابي" : "حسابي";
   signOutButton.hidden = !user;
+  adminLink.hidden = true;
   accountForm.hidden = Boolean(user);
   document.querySelector(".account-tabs").hidden = Boolean(user);
   if (user) {
     accountMessage.textContent = `مسجل دخول بالبريد ${user.email || ""}. الطلب كضيف يفضل متاح.`;
+    user.getIdTokenResult(true).then(({ claims }) => {
+      adminLink.hidden = !(claims.admin === true || claims.role === "admin" || claims.role === "superadmin");
+    }).catch(() => { adminLink.hidden = true; });
+    loadAccountOrders(user);
     if (user.displayName) {
       accountForm.elements.accountName.value = user.displayName;
       document.querySelector('[name="customerName"]').value = user.displayName;
     }
-  }
+  } else loadAccountOrders(null);
 };
 if (firebaseAuth) onAuthStateChanged(firebaseAuth, syncAccountState);
 else syncAccountState(null);
@@ -460,6 +492,7 @@ document.querySelector("#customerForm").addEventListener("submit", (event) => {
     try {
       if (!orderSubmissionId) orderSubmissionId = globalThis.crypto.randomUUID();
       const headers = { "Content-Type": "application/json" };
+      if (firebaseAuth?.currentUser) headers.Authorization = `Bearer ${await firebaseAuth.currentUser.getIdToken()}`;
       if (appCheck) headers["X-Firebase-AppCheck"] = (await getToken(appCheck)).token;
       const response = await fetch("/api/order", {
         method: "POST",
@@ -497,7 +530,7 @@ document.querySelector("#customerForm").addEventListener("submit", (event) => {
       const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappText)}`;
       document.querySelector("#receiptPanel").innerHTML = `
         <div class="receipt-success"><span>✓</span><small>تم تسجيل طلبك</small><h3>أهلًا يا ${escapeHtml(name.split(/\s+/)[0])}</h3><p>احتفظ برقم الطلب أو خد Screenshot للإيصال.</p></div>
-        <div class="receipt-paper"><div class="receipt-brand"><img src="assets/logo-mark.svg" alt="شعار سمارت إلكتريك"><b>سمارت إلكتريك</b><small>SMART ELECTRIC</small></div><div class="receipt-number"><span>رقم الطلب</span><b>${escapeHtml(savedOrder.orderCode)}</b></div>
+        <div class="receipt-paper"><div class="receipt-brand"><img src="assets/logo-mark.svg" alt="شعار سمارت إلكتريك"><b>سمارت إلكتريك</b><small>SMART ELECTRIC</small></div><div class="receipt-number"><span>رقم الفاتورة</span><b>${escapeHtml(savedOrder.invoiceNo || savedOrder.orderCode)}</b></div><div class="receipt-number"><span>رقم الطلب</span><b>${escapeHtml(savedOrder.orderCode)}</b></div>
         ${savedOrder.items.map((item) => `<div class="receipt-line"><span><b>${escapeHtml(item.code)}</b> · ${escapeHtml(item.name)} <small>× ${Number(item.quantity)}</small></span><strong>${Number(item.lineTotal).toLocaleString("en-US")} ج.م</strong></div>`).join("")}
         <div class="receipt-total"><span>المبلغ المطلوب من المندوب</span><b>${Number(savedOrder.total).toLocaleString("en-US")} ج.م</b></div><div class="receipt-cash">الدفع كاش عند الاستلام</div></div>
         <p class="prototype-disclaimer" role="status">تم تسجيل الطلب في لوحة المحل. اضغط الزر لفتح واتساب، ثم اضغط إرسال لإبلاغ المحل وتأكيد التجهيز.</p>

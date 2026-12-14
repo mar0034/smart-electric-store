@@ -19,13 +19,23 @@ export default async function handler(req, res) {
       return {
         id: doc.id,
         orderCode: data.orderCode,
+        invoiceNo: data.invoiceNo || null,
         customer,
         items: Array.isArray(data.items) ? data.items : [],
         total: data.total,
         status: data.status,
+        confirmedAt: data.confirmedAt?.toDate?.().toISOString?.() || null,
+        shippedAt: data.shippedAt?.toDate?.().toISOString?.() || null,
+        deliveredAt: data.deliveredAt?.toDate?.().toISOString?.() || null,
+        cancelledAt: data.cancelledAt?.toDate?.().toISOString?.() || null,
+        cancellationReason: typeof data.cancellationReason === "string" ? data.cancellationReason : "",
+        pointsAwarded: Number.isSafeInteger(data.pointsAwarded) ? data.pointsAwarded : 0,
+        pointsValueEgp: Number.isFinite(data.pointsValueEgp) ? data.pointsValueEgp : 0,
+        pointsReason: typeof data.pointsReason === "string" ? data.pointsReason : "",
         source: data.source || "legacy",
         whatsappNotification: data.whatsappNotification || "customer_action_required",
         createdAt: data.createdAt?.toDate?.().toISOString?.() || null,
+        updatedAt: data.updatedAt?.toDate?.().toISOString?.() || null,
       };
     });
     const callbackRequests = callbackSnapshot.docs.map((doc) => {
