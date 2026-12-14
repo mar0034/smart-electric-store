@@ -1,0 +1,12 @@
+name = "smart-electric-bot"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+# Create the KV namespace first, then replace the placeholder with the returned ID.
+[[kv_namespaces]]
+binding = "CONV"
+id = "REPLACE_WITH_CONV_KV_NAMESPACE_ID"
+
+[vars]
+GRAPH_API_VERSION = "v23.0"
+SHOW_PRICES = "false"
